@@ -7,8 +7,10 @@
   display: flex;
   flex-direction: column;
   width: 100%;
-  height: 100dvh;
+  /* vh first: on phones 100vh hides the bottom bar behind the browser toolbar.
+     dvh follows the real visible height, so it must come last. */
   height: 100vh;
+  height: 100dvh;
   padding: calc(10px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));
   gap: 10px;
   overflow: hidden;
