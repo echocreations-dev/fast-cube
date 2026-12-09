@@ -1,0 +1,237 @@
+/**
+ * Entry point: wires the DOM, the engine events and the initial screen.
+ */
+import { state } from './core/state.js';
+import { dom } from './core/dom.js';
+import { on } from './core/bus.js';
+import { setRotatingStatus, updateControlStates } from './ui/render.js';
+import { renderCurriculumSidebar } from './ui/sidebar.js';
+import { renderSmartSuggestions } from './ui/hud.js';
+import { renderAlgorithmLibrary } from './ui/algorithms.js';
+import { resetLiveSession, updateSolveLogsUI } from './ui/logs.js';
+import { setAutoRotate } from './ui/autorotate.js';
+import {
+  scrambleCube,
+  executeAcademicSolution,
+  resetCube,
+  undoLastMove,
+  executeNotationMove
+} from './actions/actions.js';
+import { getOptimizedSolutionMoves } from './core/solver.js';
+import { initPointerControls } from './interaction/pointer.js';
+import { handleResize, startRenderLoop, watchResize } from './scene/loop.js';
+
+/* ---------------------------------------------------------------------------
+ * Engine events -> UI
+ * ------------------------------------------------------------------------- */
+on('busy', (isBusy) => setRotatingStatus(isBusy));
+on('progress', () => {
+  renderCurriculumSidebar();
+  renderSmartSuggestions();
+  updateSolveLogsUI();
+});
+
+/* ---------------------------------------------------------------------------
+ * Helpers
+ * ------------------------------------------------------------------------- */
+function showCopyToast(msg) {
+  dom.copyToastEl.textContent = msg;
+  dom.copyToastEl.classList.add('show');
+  setTimeout(() => dom.copyToastEl.classList.remove('show'), 2000);
+}
+
+/* ---------------------------------------------------------------------------
+ * Panel tabs and method switcher
+ * ------------------------------------------------------------------------- */
+document.querySelectorAll('.method-tab').forEach((tab) => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.method-tab').forEach((t) => {
+      t.classList.remove('active');
+      t.setAttribute('aria-selected', 'false');
+    });
+    tab.classList.add('active');
+    tab.setAttribute('aria-selected', 'true');
+    state.method = tab.dataset.method || 'CFOP';
+    dom.btnSmartSolve.querySelector('span').textContent = `Solve ${state.method}`;
+    renderCurriculumSidebar();
+    renderSmartSuggestions();
+    updateSolveLogsUI();
+  });
+});
+
+document.querySelectorAll('.right-tab-btn').forEach((tab) => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.right-tab-btn').forEach((t) => {
+      t.classList.remove('active');
+      t.setAttribute('aria-selected', 'false');
+    });
+    tab.classList.add('active');
+    tab.setAttribute('aria-selected', 'true');
+    const target = tab.dataset.rightTab;
+    document.getElementById('view-algorithms').classList.toggle('active', target === 'algorithms');
+    document.getElementById('view-logs').classList.toggle('active', target === 'logs');
+  });
+});
+
+document.querySelectorAll('.speed-opt').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.speed-opt').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.speedMode = btn.dataset.speed || 'slow';
+  });
+});
+
+/* ---------------------------------------------------------------------------
+ * Drawers
+ * ------------------------------------------------------------------------- */
+dom.btnToggleSidebar.addEventListener('click', () => {
+  dom.sidebarEl.classList.toggle('is-collapsed');
+  // Ensure drawers don't overlap each other on narrow mobile screens
+  if (window.innerWidth <= 860 && !dom.sidebarEl.classList.contains('is-collapsed')) {
+    dom.logsPanelEl.classList.add('is-hidden');
+    dom.btnToggleLogs.classList.remove('is-active');
+  }
+  setTimeout(handleResize, 60);
+});
+
+dom.btnToggleLogs.addEventListener('click', () => {
+  dom.logsPanelEl.classList.toggle('is-hidden');
+  const isOpen = !dom.logsPanelEl.classList.contains('is-hidden');
+  dom.btnToggleLogs.classList.toggle('is-active', isOpen);
+  if (window.innerWidth <= 860 && isOpen) {
+    dom.sidebarEl.classList.add('is-collapsed');
+  }
+  setTimeout(handleResize, 60);
+});
+
+/* ---------------------------------------------------------------------------
+ * Logs toolbar
+ * ------------------------------------------------------------------------- */
+dom.btnCopyLogs.addEventListener('click', () => {
+  const lines = ['=== RUBIK’S CUBE ACADEMIC TRAINING LOGS ==='];
+  const sess = state.currentSession;
+  lines.push(`Method: ${state.method}`);
+  lines.push(`WCA Scramble (${sess.scrambleNotations.length} moves): ${sess.scrambleNotations.join(' ') || 'None'}`);
+  lines.push(`Executed Solution (${sess.solveNotations.length} moves): ${sess.solveNotations.join(' ') || 'None'}`);
+  state.completedLogs.forEach((entry, idx) => {
+    lines.push(
+      `#${state.completedLogs.length - idx} [${entry.timestamp}] (${entry.method}) | Scramble (${entry.scrambleCount}): ${entry.scrambleSeq} | Solution (${entry.solutionCount}): ${entry.solutionSeq}`
+    );
+  });
+  const temp = document.createElement('textarea');
+  temp.value = lines.join('\n');
+  temp.style.position = 'fixed';
+  temp.style.opacity = '0';
+  document.body.appendChild(temp);
+  temp.select();
+  try {
+    document.execCommand('copy');
+    showCopyToast('Copied training logs to clipboard');
+  } catch (err) {
+    showCopyToast('Unable to copy');
+  }
+  document.body.removeChild(temp);
+});
+
+dom.btnClearLogs.addEventListener('click', () => {
+  state.completedLogs = [];
+  updateSolveLogsUI();
+});
+
+/* ---------------------------------------------------------------------------
+ * Cube controls
+ * ------------------------------------------------------------------------- */
+dom.btnScramble.addEventListener('click', () => {
+  if (state.isBusy || state.isSequenceRunning) return;
+  scrambleCube(20);
+});
+
+dom.btnUndo.addEventListener('click', () => undoLastMove());
+
+dom.btnRestore.addEventListener('click', () => {
+  if (state.isBusy || state.isSequenceRunning) return;
+  if (state.autoRotate) setAutoRotate(false);
+  const pending = getOptimizedSolutionMoves().length;
+  const stageChunk = Math.max(1, Math.ceil(pending / 4));
+  executeAcademicSolution(stageChunk);
+});
+
+dom.btnSmartSolve.addEventListener('click', () => {
+  if (state.isBusy || state.isSequenceRunning) return;
+  if (state.autoRotate) setAutoRotate(false);
+  executeAcademicSolution(null);
+});
+
+dom.btnReset.addEventListener('click', () => resetCube());
+
+dom.btnAutoRotate.addEventListener('click', () => {
+  state.cameraTween = null;
+  setAutoRotate(!state.autoRotate);
+});
+
+dom.notationStripEl.addEventListener('click', (e) => {
+  const btn = e.target.closest('.notation-btn');
+  if (!btn || btn.disabled) return;
+  const move = btn.dataset.move;
+  if (move) executeNotationMove(move);
+});
+
+/* ---------------------------------------------------------------------------
+ * Keyboard shortcuts
+ * ------------------------------------------------------------------------- */
+window.addEventListener('keydown', (e) => {
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+  if (e.metaKey || e.altKey) return;
+
+  if (e.code === 'Space') {
+    e.preventDefault();
+    const nextChip = dom.smartStepsRowEl.querySelector('.smart-step-chip.is-next');
+    if (nextChip && !nextChip.disabled) nextChip.click();
+    return;
+  }
+
+  if ((e.ctrlKey && e.key.toLowerCase() === 'z') || e.key === 'Backspace') {
+    e.preventDefault();
+    undoLastMove();
+    return;
+  }
+
+  if (e.ctrlKey) return;
+  const key = e.key.toUpperCase();
+  if (['U', 'D', 'L', 'R', 'F', 'B', 'M'].includes(key)) {
+    e.preventDefault();
+    executeNotationMove(e.shiftKey ? `${key}'` : key);
+  }
+});
+
+/* ---------------------------------------------------------------------------
+ * Initialization
+ * ------------------------------------------------------------------------- */
+function initAcademicStudio() {
+  // Auto-collapse side drawers on mobile/narrow viewports so the 3D cube is never covered
+  if (window.innerWidth <= 860) {
+    dom.sidebarEl.classList.add('is-collapsed');
+    dom.logsPanelEl.classList.add('is-hidden');
+    dom.btnToggleLogs.classList.remove('is-active');
+  }
+
+  renderCurriculumSidebar();
+  renderAlgorithmLibrary();
+  resetLiveSession('CFOP');
+  updateControlStates();
+  handleResize();
+  startRenderLoop();
+  watchResize();
+  initPointerControls();
+
+  // Start with a WCA 20-move scramble after scene initialization
+  setTimeout(() => {
+    scrambleCube(20);
+  }, 350);
+}
+
+if (document.readyState === 'complete') {
+  initAcademicStudio();
+} else {
+  window.addEventListener('load', initAcademicStudio);
+}

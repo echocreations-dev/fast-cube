@@ -1,0 +1,110 @@
+/* ==========================================================================
+   RESPONSIVE BREAKPOINTS
+   ========================================================================== */
+@media (max-width: 1120px) {
+  .nav-subtitle {
+    display: none;
+  }
+  .sidebar {
+    width: 215px;
+  }
+  .logs-panel {
+    width: 285px;
+  }
+}
+
+@media (max-width: 860px) {
+  .viewport-frame {
+    padding: calc(8px + env(safe-area-inset-top)) 8px calc(10px + env(safe-area-inset-bottom));
+    gap: 8px;
+  }
+
+  .navbar {
+    height: 46px;
+    padding: 0 10px;
+  }
+
+  .nav-title {
+    font-size: 13px;
+  }
+
+  .nav-sidebar-toggle {
+    display: inline-flex;
+  }
+
+  .workspace-columns {
+    gap: 8px;
+  }
+
+  .sidebar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: min(260px, 78vw);
+    background: rgba(255, 255, 255, 0.94);
+    z-index: 35;
+    box-shadow: 12px 0 36px rgba(24, 34, 50, 0.18);
+  }
+
+  .sidebar.is-collapsed {
+    display: none;
+  }
+
+  .logs-panel {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(315px, 86vw);
+    background: rgba(255, 255, 255, 0.94);
+    z-index: 35;
+    box-shadow: -12px 0 36px rgba(24, 34, 50, 0.18);
+  }
+
+  .smart-solver-hud {
+    top: 8px;
+    width: calc(100% - 14px);
+    padding: 8px 10px;
+    border-radius: 16px;
+    gap: 5px;
+  }
+
+  .smart-goal-text {
+    font-size: 11px;
+  }
+
+  .stage-controls-dock {
+    bottom: 10px;
+    width: calc(100% - 14px);
+    gap: 6px;
+  }
+
+  .capsule-bar {
+    padding: 4px;
+    gap: 2px;
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .capsule-btn {
+    height: 34px;
+    padding: 0 7px;
+    font-size: 11px;
+    gap: 4px;
+    flex: 1;
+  }
+
+  .capsule-divider {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .speed-selector {
+    display: none;
+  }
+  .capsule-btn span {
+    font-size: 10px;
+  }
+}

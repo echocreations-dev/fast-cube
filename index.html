@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Rubik’s Cube — Academic CFOP & Algorithm Trainer</title>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Styles: design tokens, layout, components -->
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/navbar.css" />
+  <link rel="stylesheet" href="css/sidebar.css" />
+  <link rel="stylesheet" href="css/stage.css" />
+  <link rel="stylesheet" href="css/hud.css" />
+  <link rel="stylesheet" href="css/panel.css" />
+  <link rel="stylesheet" href="css/controls.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+
+  <!-- Three.js (r128) + OrbitControls with automatic CDN fallback -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"
+          onerror="this.onerror=null;this.src='https://unpkg.com/three@0.128.0/build/three.min.js';"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"
+          onerror="this.onerror=null;this.src='https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js';"></script>
+</head>
+<body>
+  <!-- Holographic Ambient Light Backdrop -->
+  <div class="holographic-backdrop" aria-hidden="true">
+    <div class="holo-orb holo-orb-1" id="holo-orb-1"></div>
+    <div class="holo-orb holo-orb-2" id="holo-orb-2"></div>
+  </div>
+  <div class="gallery-grid-overlay" aria-hidden="true"></div>
+
+  <div class="copy-toast" id="copy-toast">Copied training log to clipboard</div>
+
+  <div class="viewport-frame">
+    <!-- Top Frosted-Glass Navbar -->
+    <header class="navbar" role="banner">
+      <div class="nav-brand">
+        <button type="button" class="nav-icon-btn nav-sidebar-toggle" id="btn-toggle-sidebar" title="Toggle Academic Phases" aria-label="Toggle Academic Phases">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="4"></rect>
+            <line x1="9" y1="3" x2="9" y2="21"></line>
+          </svg>
+        </button>
+
+        <div class="nav-cube-emblem" aria-hidden="true">
+          <span style="background:#10b981;"></span>
+          <span style="background:#2563eb;"></span>
+          <span style="background:#f97316;"></span>
+          <span style="background:#facc15;"></span>
+        </div>
+
+        <div class="nav-title-group">
+          <h1 class="nav-title">Rubik’s CFOP Academy</h1>
+          <span class="nav-subtitle">Academic Speedcubing Curriculum & Algorithm Studio</span>
+        </div>
+      </div>
+
+      <div class="nav-actions">
+        <div class="speed-selector" role="group" aria-label="Animation Speed">
+          <button type="button" class="speed-opt active" data-speed="slow" title="Slow & Clear Academic Motion">Slow</button>
+          <button type="button" class="speed-opt" data-speed="medium" title="Moderate Speed">1.5×Fast</button>
+        </div>
+
+        <div class="nav-chip" title="Steps Remaining in Current Method">
+          <span>Left</span>
+          <strong id="move-counter">0</strong>
+        </div>
+
+        <div class="nav-status-pill" id="nav-status-pill" aria-live="polite">
+          <span class="status-dot"></span>
+          <span id="nav-status-text">Ready</span>
+        </div>
+
+        <button type="button" class="nav-icon-btn is-active" id="btn-toggle-logs" title="Toggle Algorithms & Solve Logs Panel">
+          <span>CFOP / Logs</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Three-Column Academic Workspace -->
+    <main class="workspace-columns">
+      <!-- Left Column: Academic Solving Method & Phase Tracker -->
+      <aside class="sidebar" id="sidebar" aria-label="Academic Method Curriculum">
+        <div>
+          <div class="sidebar-header">
+            <div class="sidebar-eyebrow">Academic Curriculum</div>
+            <div class="sidebar-title">Solving Stages</div>
+          </div>
+
+          <!-- Method Switcher: CFOP | LBL (Beginner) | Roux -->
+          <div class="method-tabs" role="tablist" aria-label="Select Academic Method">
+            <button type="button" class="method-tab active" data-method="CFOP" role="tab" aria-selected="true">CFOP</button>
+            <button type="button" class="method-tab" data-method="LBL" role="tab" aria-selected="false">Beginner</button>
+            <button type="button" class="method-tab" data-method="ROUX" role="tab" aria-selected="false">Roux</button>
+          </div>
+        </div>
+
+        <div class="phase-list" id="phase-list">
+          <!-- Populated dynamically with Cross -> F2L -> OLL -> PLL stages -->
+        </div>
+
+        <div class="sidebar-footer">
+          <div class="status-pill" id="status-pill" role="status" aria-live="polite" title="Cube Status">
+            <span class="status-dot"></span>
+            <span class="status-text" id="status-text">Ready</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Center Column: 3D Interactive Cube Viewport -->
+      <section class="stage-column" aria-label="Interactive 3D Rubik's Cube">
+        <!-- Academic Phase & Step-by-Step Formula HUD -->
+        <div class="smart-solver-hud" id="smart-solver-hud" aria-live="polite">
+          <div class="smart-hud-top">
+            <div class="smart-badge-group">
+              <span class="smart-ai-badge" id="smart-ai-badge">
+                <span id="smart-badge-label">CFOP · Cross</span>
+              </span>
+              <span class="smart-goal-text" id="smart-goal-text">Follow the academic stage sequence below</span>
+            </div>
+
+            <div class="smart-hud-meta">
+              <span class="smart-remaining-pill" id="smart-remaining-pill">0 steps</span>
+              <button type="button" class="smart-fast-btn" id="btn-smart-solve" title="Execute Full CFOP Academic Solution">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor">
+                  <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                </svg>
+                <span>Solve CFOP</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Academic Formula & Pedagogical Explanation Line -->
+          <div class="smart-algo-caption" id="smart-algo-caption">
+            <span id="smart-algo-desc">Stage 1: Build the bottom White Cross matching side centers</span>
+            <span class="smart-algo-formula" id="smart-algo-formula">CFOP Framework</span>
+          </div>
+
+          <!-- Clickable Step Chips -->
+          <div class="smart-steps-row" id="smart-steps-row" role="group" aria-label="Academic Algorithm Steps">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <div id="canvas-container"></div>
+
+        <!-- Floating Bottom Controls Dock -->
+        <div class="stage-controls-dock">
+          <!-- Manual Notation Strip (Includes Wide/Slice moves M, M' for Roux/CFOP) -->
+          <div class="notation-strip" id="notation-strip" role="group" aria-label="Manual Layer Turns">
+            <button type="button" class="notation-btn" data-move="U"><span class="notation-dot" style="background:#facc15;"></span>U</button>
+            <button type="button" class="notation-btn" data-move="U'"><span class="notation-dot" style="background:#facc15;"></span>U′</button>
+            <button type="button" class="notation-btn" data-move="D"><span class="notation-dot" style="background:#ffffff;"></span>D</button>
+            <button type="button" class="notation-btn" data-move="D'"><span class="notation-dot" style="background:#ffffff;"></span>D′</button>
+            <button type="button" class="notation-btn" data-move="L"><span class="notation-dot" style="background:#f97316;"></span>L</button>
+            <button type="button" class="notation-btn" data-move="L'"><span class="notation-dot" style="background:#f97316;"></span>L′</button>
+            <button type="button" class="notation-btn" data-move="R"><span class="notation-dot" style="background:#ef4444;"></span>R</button>
+            <button type="button" class="notation-btn" data-move="R'"><span class="notation-dot" style="background:#ef4444;"></span>R′</button>
+            <button type="button" class="notation-btn" data-move="F"><span class="notation-dot" style="background:#10b981;"></span>F</button>
+            <button type="button" class="notation-btn" data-move="F'"><span class="notation-dot" style="background:#10b981;"></span>F′</button>
+            <button type="button" class="notation-btn" data-move="B"><span class="notation-dot" style="background:#2563eb;"></span>B</button>
+            <button type="button" class="notation-btn" data-move="B'"><span class="notation-dot" style="background:#2563eb;"></span>B′</button>
+            <button type="button" class="notation-btn" data-move="M" title="Middle Slice (M)">M</button>
+            <button type="button" class="notation-btn" data-move="M'" title="Middle Slice Prime (M')">M′</button>
+          </div>
+
+          <!-- Floating Capsule-Shaped Action Bar -->
+          <div class="capsule-bar" role="toolbar" aria-label="Cube Controls">
+            <button type="button" class="capsule-btn" id="btn-scramble" title="Scramble Cube in Slow Motion">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="16 3 21 3 21 8"></polyline>
+                <line x1="4" y1="20" x2="21" y2="3"></line>
+                <polyline points="21 16 21 21 16 21"></polyline>
+                <line x1="15" y1="15" x2="21" y2="21"></line>
+                <line x1="4" y1="4" x2="9" y2="9"></line>
+              </svg>
+              <span>Scramble</span>
+            </button>
+
+            <div class="capsule-divider"></div>
+
+            <button type="button" class="capsule-btn" id="btn-undo" title="Undo Last Turn">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 14 4 9l5-5"></path>
+                <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"></path>
+              </svg>
+              <span>Undo</span>
+            </button>
+
+            <div class="capsule-divider"></div>
+
+            <button type="button" class="capsule-btn" id="btn-restore" title="Execute Next Academic Stage">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+              </svg>
+              <span>Next Stage</span>
+            </button>
+
+            <div class="capsule-divider"></div>
+
+            <button type="button" class="capsule-btn" id="btn-reset" title="Reset Cube to Solved State">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                <path d="M3 3v5h5"></path>
+              </svg>
+              <span>Reset</span>
+            </button>
+
+            <div class="capsule-divider"></div>
+
+            <button type="button" class="capsule-btn toggle-active" id="btn-autorotate" aria-pressed="true" title="Toggle Automatic Rotation">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"></path>
+              </svg>
+              <span>Auto</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Academic Algorithm Library & Solve Logs -->
+      <aside class="logs-panel" id="logs-panel" aria-label="CFOP Algorithm Library and Solve Logs">
+        <div class="right-panel-tabs" role="tablist">
+          <button type="button" class="right-tab-btn active" data-right-tab="algorithms" role="tab" aria-selected="true">CFOP Algorithms</button>
+          <button type="button" class="right-tab-btn" data-right-tab="logs" role="tab" aria-selected="false">Solve Logs</button>
+        </div>
+
+        <!-- TAB 1: Interactive CFOP / F2L / OLL / PLL Algorithm Drill Library -->
+        <div class="panel-view active" id="view-algorithms">
+          <div class="algo-library-list" id="algo-library-list">
+            <!-- Populated dynamically with standard CFOP formulas that you can Demo or Practice -->
+          </div>
+        </div>
+
+        <!-- TAB 2: Training Telemetry & Solve Logs -->
+        <div class="panel-view" id="view-logs">
+          <div class="logs-toolbar">
+            <span class="logs-toolbar-title">Training Telemetry</span>
+            <div class="logs-actions">
+              <button type="button" class="log-mini-btn" id="btn-copy-logs">Copy</button>
+              <button type="button" class="log-mini-btn" id="btn-clear-logs">Clear</button>
+            </div>
+          </div>
+
+          <div class="live-session-card">
+            <div class="live-session-row">
+              <span class="live-session-label" id="live-session-status">Active Session</span>
+              <span class="live-session-stats" id="live-session-counts">Scramble: 0 · Moves: 0</span>
+            </div>
+
+            <div class="notation-box">
+              <div class="notation-box-title">
+                <span>Scramble Sequence</span>
+                <span id="live-scramble-count">0 turns</span>
+              </div>
+              <div class="notation-seq" id="live-scramble-seq">—</div>
+            </div>
+
+            <div class="notation-box">
+              <div class="notation-box-title">
+                <span id="live-solution-label">CFOP / Academic Path</span>
+                <span id="live-solution-count">0 turns</span>
+              </div>
+              <div class="notation-seq" id="live-solution-seq">—</div>
+            </div>
+          </div>
+
+          <div class="logs-list" id="logs-list" role="log" aria-live="polite">
+            <div class="log-empty-state" id="logs-empty-state">
+              Completed solves will be logged here with method name (CFOP / Beginner / Roux), scramble sequence, and total moves.
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Application modules (THREE is loaded above as a global) -->
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

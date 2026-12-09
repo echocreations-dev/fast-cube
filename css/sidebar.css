@@ -1,0 +1,258 @@
+/* ==========================================================================
+   LEFT COLUMN: ACADEMIC CURRICULUM & CFOP PHASES
+   ========================================================================== */
+.sidebar {
+  width: 248px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: var(--glass-surface);
+  backdrop-filter: blur(26px) saturate(165%);
+  -webkit-backdrop-filter: blur(26px) saturate(165%);
+  border: 1px solid var(--glass-border);
+  border-radius: 24px;
+  padding: 15px 11px 11px;
+  box-shadow: var(--shadow-ambient);
+  transition:
+    width 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    padding 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.25s ease;
+  z-index: 15;
+  overflow: hidden;
+}
+
+.sidebar-header {
+  padding: 0 6px 10px;
+  border-bottom: 1px solid var(--glass-border-subtle);
+  margin-bottom: 8px;
+}
+
+.sidebar-eyebrow {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #1d4ed8;
+  margin-bottom: 2px;
+}
+
+.sidebar-title {
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.method-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  background: rgba(232, 240, 250, 0.78);
+  padding: 3px;
+  border-radius: 12px;
+  margin-bottom: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+}
+
+.method-tab {
+  height: 26px;
+  border-radius: 9px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.method-tab.active {
+  background: #ffffff;
+  color: #1d4ed8;
+  box-shadow: 0 2px 6px rgba(32, 54, 84, 0.1);
+}
+
+.phase-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.phase-list::-webkit-scrollbar {
+  display: none;
+}
+
+.phase-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 9px 10px;
+  border-radius: 15px;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  background: rgba(255, 255, 255, 0.45);
+  color: var(--text-primary);
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.2s ease;
+}
+
+.phase-card:hover {
+  background: rgba(255, 255, 255, 0.78);
+  border-color: rgba(255, 255, 255, 0.92);
+}
+
+.phase-card.is-current {
+  background: var(--glass-surface-strong);
+  border-color: rgba(47, 124, 246, 0.5);
+  box-shadow:
+    0 6px 16px -4px rgba(47, 124, 246, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+.phase-card.is-done {
+  background: rgba(236, 253, 245, 0.78);
+  border-color: rgba(16, 185, 129, 0.4);
+}
+
+.phase-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.phase-code {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.phase-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: #94a3b8;
+  flex-shrink: 0;
+}
+
+.phase-card.is-current .phase-dot {
+  background: #2f7cf6;
+  box-shadow: 0 0 0 3px rgba(47, 124, 246, 0.22);
+}
+
+.phase-card.is-done .phase-dot {
+  background: #10b981;
+}
+
+.phase-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  background: rgba(232, 240, 250, 0.9);
+  color: var(--text-secondary);
+}
+
+.phase-card.is-current .phase-badge {
+  background: rgba(47, 124, 246, 0.14);
+  color: #1d4ed8;
+}
+
+.phase-card.is-done .phase-badge {
+  background: rgba(16, 185, 129, 0.16);
+  color: #065f46;
+}
+
+.phase-desc {
+  font-size: 11px;
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+.phase-formula {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 600;
+  color: #1d4ed8;
+  background: rgba(239, 246, 255, 0.85);
+  border-radius: 7px;
+  padding: 3px 6px;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar-footer {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--glass-border-subtle);
+}
+
+.status-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 13px;
+  background: rgba(235, 242, 250, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  min-height: 36px;
+  transition: all 0.25s ease;
+}
+
+.status-pill.is-rotating {
+  background: rgba(255, 255, 255, 0.88);
+  border-color: rgba(47, 124, 246, 0.38);
+  box-shadow: 0 4px 14px -4px rgba(47, 124, 246, 0.22);
+}
+
+.status-pill.is-solved {
+  background: rgba(236, 253, 245, 0.9);
+  border-color: rgba(16, 185, 129, 0.4);
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: #8da0b8;
+  flex-shrink: 0;
+}
+
+.status-pill.is-rotating .status-dot,
+.nav-status-pill.is-rotating .status-dot {
+  background: var(--accent-blue);
+  box-shadow: 0 0 0 4px rgba(47, 124, 246, 0.18);
+  animation: pulseDot 1s infinite ease-in-out;
+}
+
+.status-pill.is-solved .status-dot,
+.nav-status-pill.is-solved .status-dot {
+  background: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+}
+
+@keyframes pulseDot {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.25); opacity: 0.7; }
+}
+
+.status-text {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

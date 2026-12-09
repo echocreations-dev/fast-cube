@@ -1,0 +1,194 @@
+/**
+ * High level actions: scramble, solve, reset, undo and single notation moves.
+ */
+import { state } from '../core/state.js';
+import { SPEED_PROFILES } from '../config/speed.js';
+import { parseAlgorithmString } from '../core/notation.js';
+import { isCubeSolved, getOptimizedSolutionMoves } from '../core/solver.js';
+import { buildRubiksCube } from '../scene/cube.js';
+import { enqueueMove, waitForQueueCompletion } from '../core/turns.js';
+import { setRotatingStatus } from '../ui/render.js';
+import { resetLiveSession } from '../ui/logs.js';
+import { setAutoRotate } from '../ui/autorotate.js';
+
+export function generateWCAScramble(moveCount = 20) {
+  const faces = [
+    { id: 'U', axis: 'y', layer: 1, cwDir: -1 },
+    { id: 'D', axis: 'y', layer: -1, cwDir: 1 },
+    { id: 'R', axis: 'x', layer: 1, cwDir: -1 },
+    { id: 'L', axis: 'x', layer: -1, cwDir: 1 },
+    { id: 'F', axis: 'z', layer: 1, cwDir: -1 },
+    { id: 'B', axis: 'z', layer: -1, cwDir: 1 }
+  ];
+  const modifiers = ['', "'", '2'];
+  const notations = [];
+  const quarterMoves = [];
+
+  let lastFace = null;
+  let secondLastFace = null;
+
+  for (let i = 0; i < moveCount; i++) {
+    let chosen;
+    do {
+      chosen = faces[Math.floor(Math.random() * faces.length)];
+    } while (
+      (lastFace && chosen.id === lastFace.id) ||
+      (lastFace && secondLastFace && chosen.axis === lastFace.axis && chosen.id === secondLastFace.id)
+    );
+
+    secondLastFace = lastFace;
+    lastFace = chosen;
+
+    const mod = modifiers[Math.floor(Math.random() * modifiers.length)];
+    const notation = `${chosen.id}${mod}`;
+    notations.push(notation);
+
+    if (mod === '2') {
+      quarterMoves.push({ axis: chosen.axis, layer: chosen.layer, dir: chosen.cwDir, quarters: 2, notation });
+    } else {
+      const dir = mod === "'" ? -chosen.cwDir : chosen.cwDir;
+      quarterMoves.push({ axis: chosen.axis, layer: chosen.layer, dir, quarters: 1, notation });
+    }
+  }
+
+  return { notations, quarterMoves };
+}
+
+export async function scrambleCube(moveCount = 20) {
+  if (state.isBusy || state.isSequenceRunning) return false;
+  const token = ++state.sequenceToken;
+  state.isSequenceRunning = true;
+  state.sequenceMode = 'scrambling';
+
+  if (isCubeSolved()) {
+    resetLiveSession(state.method);
+  }
+
+  const profile = SPEED_PROFILES[state.speedMode];
+  setRotatingStatus(true);
+
+  const { quarterMoves } = generateWCAScramble(moveCount);
+  quarterMoves.forEach((m) => {
+    enqueueMove(
+      {
+        axis: m.axis,
+        layer: m.layer,
+        dir: m.dir,
+        quarters: m.quarters || 1,
+        duration: profile.scrambleTurnMs,
+        pauseAfter: profile.scramblePauseMs,
+        source: 'scramble'
+      },
+      true
+    );
+  });
+
+  const completed = await waitForQueueCompletion(token);
+  if (token === state.sequenceToken) {
+    state.isSequenceRunning = false;
+    state.sequenceMode = null;
+    setRotatingStatus(false);
+  }
+  return completed;
+}
+
+export async function executeAcademicSolution(maxSteps = null) {
+  const optimalMoves = getOptimizedSolutionMoves();
+  if (optimalMoves.length === 0) {
+    state.moveHistory = [];
+    state.isSequenceRunning = false;
+    state.sequenceMode = null;
+    setRotatingStatus(false);
+    return true;
+  }
+
+  const token = ++state.sequenceToken;
+  state.isSequenceRunning = true;
+  state.sequenceMode = 'solving';
+  state.currentSession.method = state.method;
+
+  const profile = SPEED_PROFILES[state.speedMode];
+  setRotatingStatus(true);
+
+  const sliceToRun = maxSteps ? optimalMoves.slice(0, maxSteps) : optimalMoves;
+  sliceToRun.forEach((m) => {
+    enqueueMove(
+      {
+        axis: m.axis,
+        layer: m.layer,
+        dir: m.dir,
+        quarters: m.quarters || 1,
+        duration: profile.solveTurnMs,
+        pauseAfter: profile.solvePauseMs,
+        source: 'solve'
+      },
+      true
+    );
+  });
+
+  const completed = await waitForQueueCompletion(token);
+  if (token === state.sequenceToken) {
+    if (isCubeSolved()) state.moveHistory = [];
+    state.isSequenceRunning = false;
+    state.sequenceMode = null;
+    setRotatingStatus(false);
+  }
+  return completed;
+}
+
+export function resetCube() {
+  state.sequenceToken++;
+  state.isSequenceRunning = false;
+  state.sequenceMode = null;
+  state.animationQueue = [];
+  state.activeTurn = null;
+  state.moveHistory = [];
+  state.cameraTween = null;
+
+  buildRubiksCube();
+  resetLiveSession(state.method);
+  setRotatingStatus(false);
+}
+
+export function undoLastMove() {
+  if (state.isSequenceRunning || state.moveHistory.length === 0) return;
+  const lastMove = state.moveHistory.pop();
+  if (state.currentSession.solveNotations.length > 0) {
+    state.currentSession.solveNotations.pop();
+  }
+  const profile = SPEED_PROFILES[state.speedMode];
+  enqueueMove(
+    {
+      axis: lastMove.axis,
+      layer: lastMove.layer,
+      dir: -lastMove.dir,
+      duration: profile.manualTurnMs,
+      pauseAfter: 0,
+      source: 'undo'
+    },
+    false
+  );
+}
+
+export function executeNotationMove(notation) {
+  if (state.isSequenceRunning) return;
+  const moves = parseAlgorithmString(notation);
+  if (moves.length === 0) return;
+
+  if (state.autoRotate) setAutoRotate(false);
+  const profile = SPEED_PROFILES[state.speedMode];
+  moves.forEach((m) => {
+    enqueueMove(
+      {
+        axis: m.axis,
+        layer: m.layer,
+        dir: m.dir,
+        quarters: m.quarters || 1,
+        duration: profile.manualTurnMs,
+        pauseAfter: 0,
+        source: 'solve'
+      },
+      true
+    );
+  });
+}

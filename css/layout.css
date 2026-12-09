@@ -1,0 +1,24 @@
+/* ==========================================================================
+   ROOT SHELL & THREE-COLUMN WORKSPACE LAYOUT
+   ========================================================================== */
+.viewport-frame {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100dvh;
+  height: 100vh;
+  padding: calc(10px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));
+  gap: 10px;
+  overflow: hidden;
+}
+
+.workspace-columns {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 12px;
+  width: 100%;
+}

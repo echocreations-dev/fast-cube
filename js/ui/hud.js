@@ -1,0 +1,150 @@
+/**
+ * Floating HUD inside the stage: next move, step chips and stage goal.
+ */
+import { state } from '../core/state.js';
+import { dom } from '../core/dom.js';
+import { CURRICULA } from '../config/curricula.js';
+import { SPEED_PROFILES } from '../config/speed.js';
+import { describeMove } from '../core/notation.js';
+import { isCubeSolved, evaluateStageCompletion, getOptimizedSolutionMoves } from '../core/solver.js';
+import { update3DGuideHalo } from '../scene/guide.js';
+import { enqueueMove } from '../core/turns.js';
+import { setAutoRotate } from './autorotate.js';
+
+export function renderSmartSuggestions() {
+  const solved = isCubeSolved();
+  const solutionMoves = getOptimizedSolutionMoves();
+  const count = solutionMoves.length;
+  const curriculum = CURRICULA[state.method];
+  const statuses = evaluateStageCompletion();
+  let activeIdx = statuses.findIndex((done) => !done);
+  if (activeIdx === -1) activeIdx = statuses.length - 1;
+  const activeStage = curriculum.stages[activeIdx];
+
+  dom.moveCounterEl.textContent = String(count);
+  dom.smartRemainingPillEl.textContent = count === 1 ? '1 step' : `${count} steps`;
+  dom.smartAlgoDescEl.textContent = activeStage.desc;
+  dom.smartAlgoFormulaEl.textContent = activeStage.formula;
+
+  const allNotationBtns = dom.notationStripEl.querySelectorAll('.notation-btn');
+  allNotationBtns.forEach((btn) => btn.classList.remove('is-suggested'));
+
+  if (state.sequenceMode === 'scrambling') {
+    dom.smartAiBadgeEl.classList.add('is-scrambling');
+    dom.smartBadgeLabelEl.textContent = 'WCA Scramble';
+    dom.btnSmartSolve.disabled = true;
+
+    if (state.activeTurn) {
+      const activeInfo = describeMove(state.activeTurn);
+      dom.smartGoalTextEl.textContent = `Scrambling (${state.currentSession.scrambleNotations.length + 1}/20): ${activeInfo.notation}`;
+      update3DGuideHalo(state.activeTurn);
+    }
+
+    dom.smartStepsRowEl.innerHTML = '';
+    const recentScrambles = state.currentSession.scrambleNotations.slice(-8);
+    recentScrambles.forEach((notStr, idx) => {
+      const chip = document.createElement('span');
+      chip.className = 'smart-step-chip' + (idx === recentScrambles.length - 1 ? ' is-active-step' : '');
+      chip.innerHTML = `<span class="smart-step-label">${notStr}</span>`;
+      dom.smartStepsRowEl.appendChild(chip);
+    });
+    return;
+  }
+
+  dom.smartAiBadgeEl.classList.remove('is-scrambling');
+  dom.smartBadgeLabelEl.textContent = `${state.method} · ${activeStage.code.replace(/^\d+\.\s*/, '')}`;
+
+  if (state.sequenceMode === 'solving' && state.activeTurn) {
+    const activeInfo = describeMove(state.activeTurn);
+    dom.smartGoalTextEl.textContent = `Executing ${activeInfo.notation} — ${activeInfo.faceName} ${activeInfo.dirLabel}`;
+    dom.btnSmartSolve.disabled = true;
+    update3DGuideHalo(state.activeTurn);
+
+    allNotationBtns.forEach((btn) => {
+      if (btn.dataset.move === activeInfo.notation) btn.classList.add('is-suggested');
+    });
+
+    dom.smartStepsRowEl.innerHTML = '';
+    const activeChip = document.createElement('div');
+    activeChip.className = 'smart-step-chip is-active-step';
+    activeChip.innerHTML = `
+      <span class="smart-step-dot" style="background-color: ${activeInfo.hex};"></span>
+      <span class="smart-step-label">${activeInfo.notation}</span>
+      <span class="smart-step-dir">Active · ${activeInfo.faceName}</span>
+    `;
+    dom.smartStepsRowEl.appendChild(activeChip);
+
+    solutionMoves.slice(0, 6).forEach((move) => {
+      const info = describeMove(move);
+      const chip = document.createElement('span');
+      chip.className = 'smart-step-chip';
+      chip.innerHTML = `
+        <span class="smart-step-dot" style="background-color: ${info.hex};"></span>
+        <span class="smart-step-label">${info.notation}</span>
+        <span class="smart-step-dir">${info.faceName}</span>
+      `;
+      dom.smartStepsRowEl.appendChild(chip);
+    });
+    return;
+  }
+
+  if (solved || count === 0) {
+    dom.smartGoalTextEl.textContent = `${curriculum.name} Complete!`;
+    dom.btnSmartSolve.disabled = true;
+    update3DGuideHalo(null);
+    dom.smartStepsRowEl.innerHTML = `
+      <div class="smart-solved-banner">
+        <span>All ${curriculum.stages.length} stages solved · Logged</span>
+        <span class="smart-solved-sub">Tap Scramble for a WCA 20-move test</span>
+      </div>
+    `;
+    return;
+  }
+
+  const firstMove = solutionMoves[0];
+  const firstInfo = describeMove(firstMove);
+  dom.smartGoalTextEl.textContent = `Next (${activeStage.code}): Turn ${firstInfo.faceName} ${firstInfo.dirLabel}`;
+  dom.btnSmartSolve.disabled = state.isSequenceRunning;
+
+  allNotationBtns.forEach((btn) => {
+    if (btn.dataset.move === firstInfo.notation) btn.classList.add('is-suggested');
+  });
+
+  update3DGuideHalo(firstMove);
+
+  dom.smartStepsRowEl.innerHTML = '';
+  solutionMoves.slice(0, 7).forEach((move, idx) => {
+    const info = describeMove(move);
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'smart-step-chip' + (idx === 0 ? ' is-next' : '');
+    chip.disabled = state.isBusy || state.isSequenceRunning;
+    chip.innerHTML = `
+      <span class="smart-step-dot" style="background-color: ${info.hex};"></span>
+      <span class="smart-step-label">${info.notation}</span>
+      <span class="smart-step-dir">${idx === 0 ? 'Tap · ' + info.faceName : info.faceName}</span>
+    `;
+
+    chip.addEventListener('click', () => {
+      if (state.isBusy || state.isSequenceRunning) return;
+      if (state.autoRotate) setAutoRotate(false);
+      const profile = SPEED_PROFILES[state.speedMode];
+      solutionMoves.slice(0, idx + 1).forEach((stepMove) => {
+        enqueueMove(
+          {
+            axis: stepMove.axis,
+            layer: stepMove.layer,
+            dir: stepMove.dir,
+            quarters: stepMove.quarters || 1,
+            duration: idx === 0 ? profile.manualTurnMs : profile.solveTurnMs,
+            pauseAfter: idx === 0 ? 0 : profile.solvePauseMs,
+            source: 'solve'
+          },
+          true
+        );
+      });
+    });
+
+    dom.smartStepsRowEl.appendChild(chip);
+  });
+}
