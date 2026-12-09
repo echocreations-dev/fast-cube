@@ -1,1 +1,1 @@
-# fast-rubiks
+# fast-cube
