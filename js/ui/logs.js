@@ -5,6 +5,7 @@ import { state } from '../core/state.js';
 import { dom } from '../core/dom.js';
 import { describeMove } from '../core/notation.js';
 import { isCubeSolved, getOptimizedSolutionMoves } from '../core/solver.js';
+import { saveLogs } from '../core/storage.js';
 
 export function resetLiveSession(method = state.method) {
   state.currentSession = {
@@ -29,6 +30,7 @@ export function recordCompletedSolveLog() {
     solutionSeq: sess.solveNotations.join(' ') || '—',
     solutionCount: sess.solveNotations.length
   });
+  saveLogs();
   updateSolveLogsUI();
 }
 

@@ -27,7 +27,7 @@ controls.enableDamping = true;
 controls.dampingFactor = 0.065;
 controls.enablePan = false;
 controls.minDistance = 4.6;
-controls.maxDistance = 15.0;
+controls.maxDistance = 30.0;
 // Full 360-degree free spherical rotation in all directions (top, bottom, sides)
 controls.minPolarAngle = 0;
 controls.maxPolarAngle = Math.PI;

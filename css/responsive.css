@@ -108,3 +108,36 @@
     font-size: 10px;
   }
 }
+
+/* Very narrow phones: keep every action button inside the capsule bar. */
+@media (max-width: 400px) {
+  .capsule-bar {
+    gap: 0;
+    padding: 4px 3px;
+  }
+  .capsule-btn {
+    padding: 0 4px;
+    gap: 3px;
+    font-size: 9.5px;
+  }
+  .capsule-btn .btn-icon {
+    width: 12px;
+    height: 12px;
+  }
+  .notation-btn {
+    min-width: 28px;
+    padding: 0 5px;
+  }
+}
+
+@media (max-width: 340px) {
+  .capsule-btn {
+    padding: 0 3px;
+    gap: 2px;
+    font-size: 9px;
+  }
+  .capsule-btn .btn-icon {
+    width: 11px;
+    height: 11px;
+  }
+}

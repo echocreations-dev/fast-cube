@@ -4,6 +4,7 @@
 import { state } from './core/state.js';
 import { dom } from './core/dom.js';
 import { on } from './core/bus.js';
+import { loadSettings, loadLogs, saveLogs, saveSettings } from './core/storage.js';
 import { setRotatingStatus, updateControlStates } from './ui/render.js';
 import { renderCurriculumSidebar } from './ui/sidebar.js';
 import { renderSmartSuggestions } from './ui/hud.js';
@@ -52,6 +53,7 @@ document.querySelectorAll('.method-tab').forEach((tab) => {
     tab.classList.add('active');
     tab.setAttribute('aria-selected', 'true');
     state.method = tab.dataset.method || 'CFOP';
+    saveSettings();
     dom.btnSmartSolve.querySelector('span').textContent = `Solve ${state.method}`;
     renderCurriculumSidebar();
     renderSmartSuggestions();
@@ -78,6 +80,7 @@ document.querySelectorAll('.speed-opt').forEach((btn) => {
     document.querySelectorAll('.speed-opt').forEach((b) => b.classList.remove('active'));
     btn.classList.add('active');
     state.speedMode = btn.dataset.speed || 'slow';
+    saveSettings();
   });
 });
 
@@ -135,6 +138,7 @@ dom.btnCopyLogs.addEventListener('click', () => {
 
 dom.btnClearLogs.addEventListener('click', () => {
   state.completedLogs = [];
+  saveLogs();
   updateSolveLogsUI();
 });
 
@@ -205,9 +209,39 @@ window.addEventListener('keydown', (e) => {
 });
 
 /* ---------------------------------------------------------------------------
+ * Saved settings and logs (localStorage)
+ * ------------------------------------------------------------------------- */
+function restoreSavedState() {
+  const saved = loadSettings();
+
+  if (saved.method) {
+    state.method = saved.method;
+    document.querySelectorAll('.method-tab').forEach((t) => {
+      const active = t.dataset.method === saved.method;
+      t.classList.toggle('active', active);
+      t.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    dom.btnSmartSolve.querySelector('span').textContent = `Solve ${state.method}`;
+  }
+
+  if (saved.speedMode) {
+    state.speedMode = saved.speedMode;
+    document.querySelectorAll('.speed-opt').forEach((b) => {
+      b.classList.toggle('active', b.dataset.speed === saved.speedMode);
+    });
+  }
+
+  state.completedLogs = loadLogs();
+
+  if (saved.autoRotate !== null) state.autoRotate = saved.autoRotate;
+}
+
+/* ---------------------------------------------------------------------------
  * Initialization
  * ------------------------------------------------------------------------- */
 function initAcademicStudio() {
+  restoreSavedState();
+  setAutoRotate(state.autoRotate);
   // Auto-collapse side drawers on mobile/narrow viewports so the 3D cube is never covered
   if (window.innerWidth <= 860) {
     dom.sidebarEl.classList.add('is-collapsed');
@@ -217,7 +251,7 @@ function initAcademicStudio() {
 
   renderCurriculumSidebar();
   renderAlgorithmLibrary();
-  resetLiveSession('CFOP');
+  resetLiveSession(state.method);
   updateControlStates();
   handleResize();
   startRenderLoop();

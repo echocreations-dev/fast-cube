@@ -40,6 +40,7 @@ js/
     state.js               shared application state
     dom.js                 element lookups
     bus.js                 small event bus between engine and UI
+    storage.js             settings and solve logs saved in the browser
     notation.js            move names, parser, notation compressor
     solver.js              stage detector and reverse-path solution
     turns.js               layer rotation engine and move queue
@@ -87,6 +88,8 @@ npx wrangler pages deploy . --project-name fast-cube
 
 ## Next step: Supabase
 
-The app has no backend yet. `js/` keeps state in memory. When the training
-accounts, saved solves and leaderboards are added, the Supabase client and
-the data calls go into a new `js/data/` folder. The UI files stay as they are.
+The app has no backend yet. Method, speed, auto-rotate and the solve log are
+saved in the browser with `localStorage` (`js/core/storage.js`), so they stay
+after a refresh on the same device. When the training accounts, saved solves
+and leaderboards are added, the Supabase client and the data calls go into a
+new `js/data/` folder. The UI files stay as they are.

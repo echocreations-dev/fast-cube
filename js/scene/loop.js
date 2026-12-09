@@ -10,12 +10,18 @@ import { tickTurns, easeInOutCubic } from '../core/turns.js';
 
 let lastFrameTime = performance.now();
 
+// Half of the cube's widest silhouette, used to frame it on small screens.
+const CUBE_FIT_RADIUS = 2.6;
+
 export function handleResize() {
   const width = Math.max(1, dom.canvasContainer.clientWidth);
   const height = Math.max(1, dom.canvasContainer.clientHeight);
   camera.aspect = width / height;
 
-  const targetDist = width < 440 ? 10.4 : DEFAULT_CAM_DISTANCE;
+  // On narrow screens the cube must fit the width of the stage.
+  const vFovTan = Math.tan((camera.fov * Math.PI) / 360);
+  const fitDist = (CUBE_FIT_RADIUS / (vFovTan * Math.max(camera.aspect, 0.2))) * 1.06;
+  const targetDist = width < 860 ? Math.max(DEFAULT_CAM_DISTANCE, fitDist) : DEFAULT_CAM_DISTANCE;
   if (!state.cameraTween) {
     const dir = camera.position.clone().normalize();
     if (dir.lengthSq() > 0.01) {
