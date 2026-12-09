@@ -22,6 +22,7 @@ export const dom = {
   btnSmartSolve: document.getElementById('btn-smart-solve'),
 
   btnScramble: document.getElementById('btn-scramble'),
+  btnSidebarScramble: document.getElementById('btn-sidebar-scramble'),
   btnUndo: document.getElementById('btn-undo'),
   btnRestore: document.getElementById('btn-restore'),
   btnReset: document.getElementById('btn-reset'),

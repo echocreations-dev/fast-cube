@@ -145,9 +145,18 @@ dom.btnClearLogs.addEventListener('click', () => {
 /* ---------------------------------------------------------------------------
  * Cube controls
  * ------------------------------------------------------------------------- */
-dom.btnScramble.addEventListener('click', () => {
+function startScramble() {
   if (state.isBusy || state.isSequenceRunning) return;
   scrambleCube(20);
+}
+
+dom.btnScramble.addEventListener('click', startScramble);
+
+dom.btnSidebarScramble.addEventListener('click', () => {
+  if (state.isBusy || state.isSequenceRunning) return;
+  startScramble();
+  // On phones, close the drawer so the cube and the scramble are visible.
+  if (window.innerWidth <= 860) dom.sidebarEl.classList.add('is-collapsed');
 });
 
 dom.btnUndo.addEventListener('click', () => undoLastMove());

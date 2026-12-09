@@ -13,6 +13,7 @@ export function updateControlStates() {
   const hasHistory = state.moveHistory.length > 0;
 
   dom.btnScramble.disabled = state.isSequenceRunning;
+  if (dom.btnSidebarScramble) dom.btnSidebarScramble.disabled = state.isSequenceRunning;
   dom.btnUndo.disabled = state.isSequenceRunning || !hasHistory;
   dom.btnRestore.disabled = state.isSequenceRunning || (!hasHistory && solved);
 
@@ -56,6 +57,7 @@ export function setRotatingStatus(isRotating) {
     dom.statusTextEl.textContent = label;
     dom.navStatusTextEl.textContent = label;
     dom.btnScramble.disabled = true;
+    if (dom.btnSidebarScramble) dom.btnSidebarScramble.disabled = true;
     dom.btnUndo.disabled = true;
     dom.btnRestore.disabled = true;
     dom.btnSmartSolve.disabled = true;
