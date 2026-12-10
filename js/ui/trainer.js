@@ -8,6 +8,7 @@ import { OLL_CASES, PLL_CASES } from '../config/lastLayer.js';
 import { SPEED_PROFILES } from '../config/speed.js';
 import { parseAlgorithmString } from '../core/notation.js';
 import { enqueueMove } from '../core/turns.js';
+import { caseThumbnailSvg, inverseMoves } from '../core/cubeSim.js';
 import { saveLearnedCases, saveSettings } from '../core/storage.js';
 import { setAutoRotate } from './autorotate.js';
 
@@ -27,6 +28,34 @@ function toggleLearned(id) {
   }
   saveLearnedCases();
   renderTrainer();
+}
+
+function setupCase(item) {
+  if (state.isBusy || state.isSequenceRunning) return;
+  if (state.autoRotate) setAutoRotate(false);
+
+  if (window.innerWidth <= 860) {
+    dom.logsPanelEl.classList.add('is-hidden');
+    dom.btnToggleLogs.classList.remove('is-active');
+  }
+
+  const moves = parseAlgorithmString(item.alg);
+  const setupMoves = inverseMoves(moves);
+  const profile = SPEED_PROFILES[state.speedMode];
+  setupMoves.forEach((m) => {
+    enqueueMove(
+      {
+        axis: m.axis,
+        layer: m.layer,
+        dir: m.dir,
+        quarters: m.quarters || 1,
+        duration: profile.scrambleTurnMs,
+        pauseAfter: profile.scramblePauseMs,
+        source: 'scramble'
+      },
+      true
+    );
+  });
 }
 
 function runCase(item) {
@@ -89,8 +118,18 @@ export function renderTrainer() {
     const learned = isLearned(item.id);
     const card = document.createElement('div');
     card.className = 'trainer-card' + (learned ? ' is-learned' : '');
+
+    // Illustrative top-layer thumbnail for this case.
+    let thumbSvg = '';
+    try {
+      thumbSvg = caseThumbnailSvg(item, parseAlgorithmString, 56);
+    } catch (err) {
+      thumbSvg = '';
+    }
+
     card.innerHTML = `
       <div class="trainer-card-head">
+        <div class="trainer-thumb" title="Top-layer pattern for ${item.name}">${thumbSvg}</div>
         <span class="trainer-case-id">${item.num}</span>
         <span class="trainer-case-name">${item.name}</span>
         <button type="button" class="trainer-learn-btn" aria-pressed="${learned ? 'true' : 'false'}" title="Mark as learned">
@@ -99,10 +138,12 @@ export function renderTrainer() {
       </div>
       <div class="trainer-card-body">
         <code class="trainer-alg">${item.alg}</code>
+        <button type="button" class="algo-run-btn trainer-setup-btn" title="Set up this case on the cube">Setup</button>
         <button type="button" class="algo-run-btn trainer-run-btn" title="Run this case on the cube">Run</button>
       </div>
     `;
     card.querySelector('.trainer-learn-btn').addEventListener('click', () => toggleLearned(item.id));
+    card.querySelector('.trainer-setup-btn').addEventListener('click', () => setupCase(item));
     card.querySelector('.trainer-run-btn').addEventListener('click', () => runCase(item));
     dom.trainerListEl.appendChild(card);
   });

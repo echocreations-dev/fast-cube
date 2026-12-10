@@ -100,6 +100,23 @@
   gap: 7px;
 }
 
+.trainer-thumb {
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: rgba(236, 243, 251, 0.9);
+  border: 1px solid rgba(148, 168, 192, 0.28);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.trainer-thumb svg {
+  display: block;
+}
+
 .trainer-case-id {
   display: inline-flex;
   align-items: center;

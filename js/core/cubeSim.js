@@ -1,0 +1,199 @@
+/**
+ * Lightweight 3x3x3 cube sticker simulator.
+ *
+ * Used to compute the top-layer pattern of an OLL/PLL case (so we can draw
+ * an illustrative thumbnail) and to derive setup moves. It mirrors the move
+ * semantics of the app (axis/layer/dir/quarters).
+ */
+
+const COLOR = {
+  U: '#facc15', // yellow
+  D: '#f8fafc', // white
+  F: '#10b981', // green
+  B: '#2563eb', // blue
+  R: '#ef4444', // red
+  L: '#f97316'  // orange
+};
+
+const DIRS = {
+  'x+': [1, 0, 0],
+  'x-': [-1, 0, 0],
+  'y+': [0, 1, 0],
+  'y-': [0, -1, 0],
+  'z+': [0, 0, 1],
+  'z-': [0, 0, -1]
+};
+
+const DIR_NAMES = {
+  '1,0,0': 'x+',
+  '-1,0,0': 'x-',
+  '0,1,0': 'y+',
+  '0,-1,0': 'y-',
+  '0,0,1': 'z+',
+  '0,0,-1': 'z-'
+};
+
+function rotateVec(vec, axisIdx, sign) {
+  const [x, y, z] = vec;
+  if (axisIdx === 0) { // x
+    if (sign > 0) return [x, -z, y];
+    return [x, z, -y];
+  }
+  if (axisIdx === 1) { // y
+    if (sign > 0) return [z, y, -x];
+    return [-z, y, x];
+  }
+  // z
+  if (sign > 0) return [-y, x, z];
+  return [y, -x, z];
+}
+
+export function createSolvedCube() {
+  const cubies = [];
+  for (let x = -1; x <= 1; x++) {
+    for (let y = -1; y <= 1; y++) {
+      for (let z = -1; z <= 1; z++) {
+        const stickers = { 'x+': null, 'x-': null, 'y+': null, 'y-': null, 'z+': null, 'z-': null };
+        if (x === 1) stickers['x+'] = COLOR.R;
+        if (x === -1) stickers['x-'] = COLOR.L;
+        if (y === 1) stickers['y+'] = COLOR.U;
+        if (y === -1) stickers['y-'] = COLOR.D;
+        if (z === 1) stickers['z+'] = COLOR.F;
+        if (z === -1) stickers['z-'] = COLOR.B;
+        cubies.push({ pos: [x, y, z], stickers });
+      }
+    }
+  }
+  return cubies;
+}
+
+function quarter(cubies, axisIdx, layer, sign) {
+  cubies.forEach((c) => {
+    if (c.pos[axisIdx] !== layer) return;
+    // rotate position
+    const v = c.pos;
+    let newPos;
+    if (axisIdx === 0) {
+      newPos = sign > 0 ? [v[0], -v[2], v[1]] : [v[0], v[2], -v[1]];
+    } else if (axisIdx === 1) {
+      newPos = sign > 0 ? [v[2], v[1], -v[0]] : [-v[2], v[1], v[0]];
+    } else {
+      newPos = sign > 0 ? [-v[1], v[0], v[2]] : [v[1], -v[0], v[2]];
+    }
+    // rotate stickers
+    const newStickers = { 'x+': null, 'x-': null, 'y+': null, 'y-': null, 'z+': null, 'z-': null };
+    Object.keys(c.stickers).forEach((d) => {
+      const col = c.stickers[d];
+      if (col === null) return;
+      const vec = DIRS[d];
+      const rvec = rotateVec(vec, axisIdx, sign);
+      const key = DIR_NAMES[rvec.join(',')];
+      if (key) newStickers[key] = col;
+    });
+    c.pos = newPos;
+    c.stickers = newStickers;
+  });
+}
+
+export function applyMove(cubies, move) {
+  const axisIdx = 'xyz'.indexOf(move.axis);
+  if (axisIdx < 0) return;
+  const layer = move.layer;
+  const sign = move.dir > 0 ? 1 : -1;
+  const q = Math.abs(move.quarters || 1);
+  for (let i = 0; i < q; i++) {
+    quarter(cubies, axisIdx, layer, sign);
+  }
+}
+
+export function applyAlgorithm(cubies, moves) {
+  moves.forEach((m) => applyMove(cubies, m));
+}
+
+export function inverseMoves(moves) {
+  return moves
+    .slice()
+    .reverse()
+    .map((m) => ({
+      axis: m.axis,
+      layer: m.layer,
+      dir: (Math.abs(m.quarters || 1) === 2) ? m.dir : -m.dir,
+      quarters: m.quarters || 1
+    }));
+}
+
+/**
+ * Top-layer pattern for a case: returns an array of 9 colors for the U face
+ * (row-major, top view) plus side colors for each cell.
+ *
+ * cell: { top: color, sides: [color,...] (outward horizontal stickers) }
+ */
+export function topPattern(cubies) {
+  const cells = new Array(9).fill(null);
+  cubies.forEach((c) => {
+    if (c.pos[1] !== 1) return;
+    const x = c.pos[0]; // -1,0,1
+    const z = c.pos[2];
+    const col = x + 1; // 0..2
+    const row = 1 - z; // z=+1 -> row0
+    const idx = row * 3 + col;
+    const sides = [];
+    // outward horizontal stickers: those whose direction points away from center
+    ['x+', 'x-', 'z+', 'z-'].forEach((d) => {
+      const colr = c.stickers[d];
+      if (!colr) return;
+      const vec = DIRS[d];
+      // outward if cubie is on that side
+      if (d === 'x+' && x === 1) sides.push({ dir: d, color: colr });
+      if (d === 'x-' && x === -1) sides.push({ dir: d, color: colr });
+      if (d === 'z+' && z === 1) sides.push({ dir: d, color: colr });
+      if (d === 'z-' && z === -1) sides.push({ dir: d, color: colr });
+    });
+    cells[idx] = { top: c.stickers['y+'], sides };
+  });
+  return cells;
+}
+
+export function thumbnailSvg(cells, size = 64) {
+  const cell = Math.floor((size - 4) / 3);
+  const gap = 2;
+  const origin = 2;
+  let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">`;
+  svg += `<rect width="${size}" height="${size}" rx="6" fill="#eaf1f8"/>`;
+  for (let r = 0; r < 3; r++) {
+    for (let c = 0; c < 3; c++) {
+      const idx = r * 3 + c;
+      const cellData = cells[idx];
+      const x = origin + c * (cell + gap);
+      const y = origin + r * (cell + gap);
+      const topColor = (cellData && cellData.top) || '#94a3b8';
+      svg += `<rect x="${x}" y="${y}" width="${cell}" height="${cell}" rx="3" fill="${topColor}" stroke="rgba(15,23,42,0.18)" stroke-width="0.5"/>`;
+      // side bars
+      if (cellData && cellData.sides) {
+        cellData.sides.forEach((s) => {
+          const bar = 4;
+          if (s.dir === 'x+') {
+            svg += `<rect x="${x + cell - bar}" y="${y + 2}" width="${bar}" height="${cell - 4}" rx="1.5" fill="${s.color}"/>`;
+          } else if (s.dir === 'x-') {
+            svg += `<rect x="${x}" y="${y + 2}" width="${bar}" height="${cell - 4}" rx="1.5" fill="${s.color}"/>`;
+          } else if (s.dir === 'z+') {
+            svg += `<rect x="${x + 2}" y="${y + cell - bar}" width="${cell - 4}" height="${bar}" rx="1.5" fill="${s.color}"/>`;
+          } else if (s.dir === 'z-') {
+            svg += `<rect x="${x + 2}" y="${y}" width="${cell - 4}" height="${bar}" rx="1.5" fill="${s.color}"/>`;
+          }
+        });
+      }
+    }
+  }
+  svg += `</svg>`;
+  return svg;
+}
+
+export function caseThumbnailSvg(item, parseFn, size = 64) {
+  const moves = parseFn(item.alg);
+  const inv = inverseMoves(moves);
+  const cubies = createSolvedCube();
+  applyAlgorithm(cubies, inv);
+  const cells = topPattern(cubies);
+  return thumbnailSvg(cells, size);
+}
