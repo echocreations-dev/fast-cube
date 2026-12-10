@@ -286,7 +286,11 @@ export function caseThumbnailSvg(item, parseFn, size = 64) {
   applyAlgorithm(cubies, inv);
   const cells = topPattern(cubies);
   if (item.id && String(item.id).startsWith('PLL')) {
-    const arrows = pllArrows(cubies);
+    let arrows = pllArrows(cubies);
+    // Gb and Gd are the inverses of Ga and Gc: reverse arrowheads (cycle direction).
+    if (item.id === 'PLL-Gb' || item.id === 'PLL-Gd') {
+      arrows = arrows.map((a) => ({ from: a.to, to: a.from }));
+    }
     return pllThumbnailSvg(cells, arrows, size);
   }
   return ollThumbnailSvg(cells, size);

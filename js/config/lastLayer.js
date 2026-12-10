@@ -50,7 +50,7 @@ export const PLL_CASES = [
   { id: 'PLL-Ub', num: 'Ub', name: 'U (b) Perm', shape: 'Edges', alg: "R2 U R U R' U' R' U' R' U R'" },
   { id: 'PLL-H', num: 'H', name: 'H Perm', shape: 'Edges', alg: "M2 U M2 U2 M2 U M2" },
   { id: 'PLL-Z', num: 'Z', name: 'Z Perm', shape: 'Edges', alg: "M2 U M2 U M' U2 M2 U2 M' U2" },
-  { id: 'PLL-V', num: 'V', name: 'V Perm', shape: 'Corners + Edges', alg: "R' U R' U' B' R' B2 U' B' U B' R B R" },
+  { id: 'PLL-V', num: 'V', name: 'V Perm', shape: 'Corners + Edges', alg: "R' U R' U' y R' F' R2 U' R' U R' F R F" },
   { id: 'PLL-Y', num: 'Y', name: 'Y Perm', shape: 'Corners + Edges', alg: "F R U' R' U' R U R' F' R U R' U' R' F R F'" },
   { id: 'PLL-Na', num: 'Na', name: 'N (a) Perm', shape: 'Corners + Edges', alg: "R U R' U R U R' F' R U R' U' R' F R2 U' R' U2 R U' R'" },
   { id: 'PLL-Nb', num: 'Nb', name: 'N (b) Perm', shape: 'Corners + Edges', alg: "R' U R U' R' F' U' F R U R' F R' F' R U' R" },
