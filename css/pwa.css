@@ -6,7 +6,9 @@
 .pwa-stack {
   position: fixed;
   left: 50%;
-  bottom: calc(112px + env(safe-area-inset-bottom));
+  /* --pwa-stack-bottom is measured from the bottom of the window to the top
+     of the bottom controls dock, so the notices never cover the buttons. */
+  bottom: var(--pwa-stack-bottom, 112px);
   z-index: 60;
   display: flex;
   flex-direction: column;
@@ -155,6 +157,7 @@
 .pwa-steps {
   margin: 8px 0 2px;
   padding: 0 0 0 18px;
+  list-style: decimal;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -242,11 +245,10 @@
 }
 
 /* --------------------------------------------------------------------------
-   Small screens: the dock is taller, so the stack moves up.
+   Small screens: the card may be narrower than the window.
    -------------------------------------------------------------------------- */
 @media (max-width: 860px) {
   .pwa-stack {
-    bottom: calc(142px + env(safe-area-inset-bottom));
     width: calc(100vw - 16px);
   }
 }

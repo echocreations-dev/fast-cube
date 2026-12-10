@@ -99,6 +99,27 @@ function onStepsClick() {
 }
 
 /* ---------------------------------------------------------------------------
+ * The notices sit above the bottom controls dock. The dock changes height
+ * when the move buttons wrap, so its real height is measured here.
+ * ------------------------------------------------------------------------- */
+function watchDockHeight() {
+  const dock = document.querySelector('.stage-controls-dock');
+  if (!dock) return;
+
+  const paint = () => {
+    // Distance from the bottom of the window to the top of the dock, plus a gap.
+    const gap = Math.round(window.innerHeight - dock.getBoundingClientRect().top) + 12;
+    document.documentElement.style.setProperty('--pwa-stack-bottom', `${Math.max(gap, 24)}px`);
+  };
+
+  if (typeof ResizeObserver === 'function') {
+    new ResizeObserver(paint).observe(dock);
+  }
+  window.addEventListener('resize', paint);
+  paint();
+}
+
+/* ---------------------------------------------------------------------------
  * Offline notice
  * ------------------------------------------------------------------------- */
 function paintOnlineState() {
@@ -150,6 +171,7 @@ function registerWorker() {
  * ------------------------------------------------------------------------- */
 export function initPWA() {
   paintOnlineState();
+  watchDockHeight();
   window.addEventListener('online', paintOnlineState);
   window.addEventListener('offline', paintOnlineState);
 
