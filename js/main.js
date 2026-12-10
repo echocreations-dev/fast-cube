@@ -64,7 +64,7 @@ document.querySelectorAll('.method-tab').forEach((tab) => {
     tab.setAttribute('aria-selected', 'true');
     state.method = tab.dataset.method || 'CFOP';
     saveSettings();
-    dom.btnSmartSolve.querySelector('span').textContent = `Solve ${state.method}`;
+    if (!state.freeSolve) dom.btnSmartSolve.querySelector('span').textContent = `Solve ${state.method}`;
     renderCurriculumSidebar();
     renderSmartSuggestions();
     updateSolveLogsUI();
@@ -115,6 +115,27 @@ dom.btnTheme.addEventListener('click', () => {
   applyTheme(state.theme === 'dark' ? 'light' : 'dark');
   saveSettings();
 });
+
+/* Free solve: you turn the layers, the assistant is off. */
+function paintFreeSolve() {
+  dom.btnFreeSolve.classList.toggle('toggle-active', state.freeSolve);
+  dom.btnFreeSolve.setAttribute('aria-pressed', state.freeSolve ? 'true' : 'false');
+  dom.btnFreeSolve.title = state.freeSolve
+    ? 'Free solve on — turn the layers yourself'
+    : 'Free solve: turn the layers yourself';
+  dom.btnSmartSolve.querySelector('span').textContent = state.freeSolve
+    ? 'Assistant off'
+    : `Solve ${state.method}`;
+}
+
+function setFreeSolve(enabled) {
+  state.freeSolve = enabled;
+  saveSettings();
+  paintFreeSolve();
+  updateControlStates();
+}
+
+dom.btnFreeSolve.addEventListener('click', () => setFreeSolve(!state.freeSolve));
 
 dom.btnSound.addEventListener('click', () => {
   state.sound = !state.sound;
@@ -294,6 +315,9 @@ function restoreSavedState() {
   if (saved.trainerSet) state.trainerSet = saved.trainerSet;
 
   if (saved.sound !== null) state.sound = saved.sound;
+
+  state.freeSolve = saved.freeSolve === true;
+  paintFreeSolve();
 
   // The head script already picked a theme; keep the state in step with it.
   applyTheme(document.documentElement.getAttribute('data-theme') || 'light');

@@ -6,6 +6,9 @@ import { SPEED_PROFILES } from '../config/speed.js';
 import { camera, renderer, controls } from '../scene/stage.js';
 import { cubies } from '../scene/cube.js';
 import { enqueueMove } from '../core/turns.js';
+import { isCubeSolved } from '../core/solver.js';
+import { startTimer } from '../core/timer.js';
+import { playStart } from '../core/sound.js';
 import { setAutoRotate } from '../ui/autorotate.js';
 
 const raycaster = new THREE.Raycaster();
@@ -150,6 +153,12 @@ function onPointerMove(e) {
     } else if (Math.abs(rotVec.z) > 0.5) {
       rotAxis = 'z';
       rotDir = Math.sign(rotVec.z);
+    }
+
+    // A manual drag is a real solve turn: the timer starts here.
+    if (!state.timerRunning && !isCubeSolved()) {
+      startTimer();
+      playStart();
     }
 
     const profile = SPEED_PROFILES[state.speedMode];

@@ -15,6 +15,7 @@ export const state = {
   lastSolveMs: 0,
   isNewBest: false,
   trainerSet: 'OLL',
+  freeSolve: false,
   learnedCases: [],
   moveHistory: [],
   animationQueue: [],

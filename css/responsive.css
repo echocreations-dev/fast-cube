@@ -296,6 +296,11 @@
     height: 12px;
   }
 
+  /* Six dock buttons only fit when Free drops its label. */
+  .capsule-btn-free span {
+    display: none;
+  }
+
   .notation-btn {
     min-width: 28px;
     height: 25px;

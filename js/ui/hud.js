@@ -13,6 +13,68 @@ import { setAutoRotate } from './autorotate.js';
 import { startTimer } from '../core/timer.js';
 import { playStart } from '../core/sound.js';
 
+/**
+ * Free solve HUD: no assistant steps. It shows the user's own turns only.
+ */
+function renderFreeHud() {
+  const myMoves = state.currentSession.solveNotations;
+  const solved = isCubeSolved();
+
+  dom.smartAiBadgeEl.classList.add('is-free');
+  dom.smartBadgeLabelEl.textContent = 'Free · Manual';
+  dom.moveCounterLabelEl.textContent = 'Moves';
+  dom.moveCounterEl.textContent = String(myMoves.length);
+  dom.smartRemainingPillEl.textContent = myMoves.length === 1 ? '1 move' : `${myMoves.length} moves`;
+  dom.btnSmartSolve.disabled = true;
+  dom.smartAlgoFormulaEl.textContent = 'Free';
+  update3DGuideHalo(null);
+
+  if (solved && myMoves.length === 0) {
+    dom.smartGoalTextEl.textContent = 'Scramble to start a free solve';
+    dom.smartAlgoDescEl.textContent = 'The cube is solved. Scramble it and solve it your own way.';
+    dom.smartStepsRowEl.innerHTML = `
+      <div class="smart-solved-banner">
+        <span>Nothing to solve yet</span>
+        <span class="smart-solved-sub">Tap Scramble for a free solve</span>
+      </div>
+    `;
+    return;
+  }
+
+  if (solved) {
+    dom.smartGoalTextEl.textContent = 'Cube solved — logged';
+    dom.smartAlgoDescEl.textContent = 'You solved it without the assistant. The time and your moves are in Logs.';
+    dom.smartStepsRowEl.innerHTML = `
+      <div class="smart-solved-banner">
+        <span>Solved on your own · ${myMoves.length} moves</span>
+        <span class="smart-solved-sub">Tap Scramble for a new free solve</span>
+      </div>
+    `;
+    return;
+  }
+
+  const activeNotation = state.activeTurn ? describeMove(state.activeTurn).notation : null;
+  dom.smartGoalTextEl.textContent = activeNotation ? `Turning ${activeNotation}` : 'Turn a face';
+  dom.smartAlgoDescEl.textContent = 'Drag on the cube or tap a move. The app only checks when the cube is solved.';
+
+  dom.smartStepsRowEl.innerHTML = '';
+  if (myMoves.length === 0) {
+    const hint = document.createElement('span');
+    hint.className = 'smart-step-chip';
+    hint.innerHTML = '<span class="smart-step-dir">No assistant steps — start turning</span>';
+    dom.smartStepsRowEl.appendChild(hint);
+    return;
+  }
+
+  const recent = myMoves.slice(-8);
+  recent.forEach((notation, idx) => {
+    const chip = document.createElement('span');
+    chip.className = 'smart-step-chip' + (idx === recent.length - 1 ? ' is-active-step' : '');
+    chip.innerHTML = `<span class="smart-step-label">${notation}</span>`;
+    dom.smartStepsRowEl.appendChild(chip);
+  });
+}
+
 export function renderSmartSuggestions() {
   const solved = isCubeSolved();
   const solutionMoves = getOptimizedSolutionMoves();
@@ -32,6 +94,7 @@ export function renderSmartSuggestions() {
   allNotationBtns.forEach((btn) => btn.classList.remove('is-suggested'));
 
   if (state.sequenceMode === 'scrambling') {
+    dom.smartAiBadgeEl.classList.remove('is-free');
     dom.smartAiBadgeEl.classList.add('is-scrambling');
     dom.smartBadgeLabelEl.textContent = 'WCA Scramble';
     dom.btnSmartSolve.disabled = true;
@@ -54,6 +117,14 @@ export function renderSmartSuggestions() {
   }
 
   dom.smartAiBadgeEl.classList.remove('is-scrambling');
+
+  if (state.freeSolve) {
+    renderFreeHud();
+    return;
+  }
+
+  dom.smartAiBadgeEl.classList.remove('is-free');
+  dom.moveCounterLabelEl.textContent = 'Left';
   dom.smartBadgeLabelEl.textContent = `${state.method} · ${activeStage.code.replace(/^\d+\.\s*/, '')}`;
 
   if (state.sequenceMode === 'solving' && state.activeTurn) {

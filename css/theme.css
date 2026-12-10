@@ -255,6 +255,12 @@
   color: var(--theme-accent-text);
 }
 
+:root[data-theme='dark'] .smart-ai-badge.is-free {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.24) 0%, rgba(20, 184, 166, 0.24) 100%);
+  border-color: rgba(52, 211, 153, 0.5);
+  color: #6ee7b7;
+}
+
 :root[data-theme='dark'] .smart-ai-badge.is-scrambling {
   background: linear-gradient(135deg, rgba(245, 158, 11, 0.24) 0%, rgba(249, 115, 22, 0.24) 100%);
   border-color: rgba(245, 158, 11, 0.5);

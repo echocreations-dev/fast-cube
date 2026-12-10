@@ -50,6 +50,11 @@ export function updateSolveLogsUI() {
     dom.liveSolutionLabelEl.textContent = 'Executed Solution';
     dom.liveSolutionCountEl.textContent = `${sess.solveNotations.length} moves`;
     dom.liveSolutionSeqEl.textContent = sess.solveNotations.join(' ');
+  } else if (state.freeSolve) {
+    dom.liveSessionStatusEl.textContent = 'Free solve';
+    dom.liveSolutionLabelEl.textContent = 'Your moves';
+    dom.liveSolutionCountEl.textContent = `${sess.solveNotations.length} moves`;
+    dom.liveSolutionSeqEl.textContent = sess.solveNotations.join(' ') || '—';
   } else if (optimalPending.length > 0) {
     dom.liveSessionStatusEl.textContent = state.sequenceMode === 'scrambling' ? 'WCA Scrambling...' : `Training (${state.method})`;
     dom.liveSolutionLabelEl.textContent =

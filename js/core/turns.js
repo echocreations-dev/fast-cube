@@ -107,7 +107,7 @@ export function finishActiveTurn() {
         ...state.currentSession.solveNotations,
         notationStr
       ]);
-      state.currentSession.method = state.method;
+      state.currentSession.method = state.freeSolve ? 'Free' : state.method;
     }
 
     if (turn.source !== 'scramble' && isCubeSolved()) {

@@ -17,6 +17,12 @@ export function updateControlStates() {
   dom.btnUndo.disabled = state.isSequenceRunning || !hasHistory;
   dom.btnRestore.disabled = state.isSequenceRunning || (!hasHistory && solved);
 
+  // Free solve: the assistant stays off, only the cube, timer and logs work.
+  if (state.freeSolve) {
+    dom.btnSmartSolve.disabled = true;
+    dom.btnRestore.disabled = true;
+  }
+
   dom.notationStripEl.querySelectorAll('.notation-btn').forEach((b) => {
     b.disabled = state.isSequenceRunning;
   });
