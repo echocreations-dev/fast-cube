@@ -13,6 +13,7 @@ import {
 } from './core/storage.js';
 import { setRotatingStatus, updateControlStates } from './ui/render.js';
 import { renderCurriculumSidebar } from './ui/sidebar.js';
+import { renderCfopLessons } from './ui/lessons.js';
 import { renderSmartSuggestions } from './ui/hud.js';
 import { renderAlgorithmLibrary } from './ui/algorithms.js';
 import { renderTrainer, setTrainerSet } from './ui/trainer.js';
@@ -66,6 +67,7 @@ document.querySelectorAll('.method-tab').forEach((tab) => {
     saveSettings();
     if (!state.freeSolve) dom.btnSmartSolve.querySelector('span').textContent = `Solve ${state.method}`;
     renderCurriculumSidebar();
+    renderCfopLessons();
     renderSmartSuggestions();
     updateSolveLogsUI();
   });
@@ -360,6 +362,7 @@ function initAcademicStudio() {
   applyLaunchParams();
 
   renderCurriculumSidebar();
+  renderCfopLessons();
   renderAlgorithmLibrary();
   renderTrainer();
   paintBestTime();

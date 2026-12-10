@@ -6,6 +6,7 @@ export const dom = {
   sidebarEl: document.getElementById('sidebar'),
   btnToggleSidebar: document.getElementById('btn-toggle-sidebar'),
   phaseListEl: document.getElementById('phase-list'),
+  lessonListEl: document.getElementById('lesson-list'),
   statusPillEl: document.getElementById('status-pill'),
   statusTextEl: document.getElementById('status-text'),
   navStatusPillEl: document.getElementById('nav-status-pill'),

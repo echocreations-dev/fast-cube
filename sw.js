@@ -2,7 +2,7 @@
  * Service worker for offline use.
  * Network first, cache as fallback, so a new deploy shows up at once when online.
  */
-const CACHE_VERSION = 'fastcube-v5';
+const CACHE_VERSION = 'fastcube-v6';
 
 const APP_SHELL = [
   './',
@@ -44,6 +44,7 @@ const APP_SHELL = [
   './js/config/faces.js',
   './js/config/speed.js',
   './js/config/lastLayer.js',
+  './js/config/lessons.js',
   './js/interaction/pointer.js',
   './js/scene/cube.js',
   './js/scene/guide.js',
@@ -55,7 +56,8 @@ const APP_SHELL = [
   './js/ui/logs.js',
   './js/ui/sidebar.js',
   './js/ui/render.js',
-  './js/ui/trainer.js'
+  './js/ui/trainer.js',
+  './js/ui/lessons.js'
 ];
 
 self.addEventListener('install', (event) => {
