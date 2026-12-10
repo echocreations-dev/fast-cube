@@ -58,19 +58,28 @@ export function generateWCAScramble(moveCount = 20) {
 
 export async function scrambleCube(moveCount = 20) {
   if (state.isBusy || state.isSequenceRunning) return false;
+
+  // A WCA scramble always starts from a solved cube. Reset first when needed so
+  // move history and the live session never accumulate across scrambles (which
+  // previously made the reported scramble/solution counts grow past 20).
+  if (!isCubeSolved()) {
+    resetCube();
+  } else {
+    state.moveHistory = [];
+  }
+
   const token = ++state.sequenceToken;
   state.isSequenceRunning = true;
   state.sequenceMode = 'scrambling';
 
-  if (isCubeSolved()) {
-    resetLiveSession(state.method);
-    resetTimer();
-  }
+  resetLiveSession(state.method);
+  resetTimer();
 
   const profile = SPEED_PROFILES[state.speedMode];
   setRotatingStatus(true);
 
-  const { quarterMoves } = generateWCAScramble(moveCount);
+  const count = Math.min(20, Math.max(1, moveCount || 20));
+  const { quarterMoves } = generateWCAScramble(count);
   quarterMoves.forEach((m) => {
     enqueueMove(
       {

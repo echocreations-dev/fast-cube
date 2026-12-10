@@ -7,9 +7,11 @@ import { dom } from '../core/dom.js';
 import { OLL_CASES, PLL_CASES } from '../config/lastLayer.js';
 import { SPEED_PROFILES } from '../config/speed.js';
 import { parseAlgorithmString } from '../core/notation.js';
+import { resetTimer } from '../core/timer.js';
 import { enqueueMove } from '../core/turns.js';
 import { caseThumbnailSvg, inverseMoves } from '../core/cubeSim.js';
 import { saveLearnedCases, saveSettings } from '../core/storage.js';
+import { resetLiveSession } from './logs.js';
 import { setAutoRotate } from './autorotate.js';
 
 function currentCases() {
@@ -33,6 +35,10 @@ function toggleLearned(id) {
 function setupCase(item) {
   if (state.isBusy || state.isSequenceRunning) return;
   if (state.autoRotate) setAutoRotate(false);
+  // Start a fresh session so setup moves are not appended to a previous scramble.
+  resetLiveSession(state.method);
+  state.moveHistory = [];
+  resetTimer();
 
   if (window.innerWidth <= 860) {
     dom.logsPanelEl.classList.add('is-hidden');
