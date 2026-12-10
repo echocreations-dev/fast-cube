@@ -278,16 +278,20 @@ dom.btnAutoRotate.addEventListener('click', () => {
   setAutoRotate(!state.autoRotate);
 });
 
-dom.notationStripEl.addEventListener('click', (e) => {
-  const btn = e.target.closest('.notation-btn');
-  if (!btn || btn.disabled) return;
-  const move = btn.dataset.move;
-  if (move) executeNotationMove(move);
+document.querySelectorAll('.notation-tab').forEach((tab) => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.notation-tab').forEach((t) => t.classList.remove('active'));
+    tab.classList.add('active');
+    const target = tab.dataset.notationTab;
+    document.querySelectorAll('[data-notation-panel]').forEach((p) => {
+      p.hidden = p.dataset.notationPanel !== target;
+    });
+  });
 });
 
-const notationExtraEl = document.getElementById('notation-extra');
-if (notationExtraEl) {
-  notationExtraEl.addEventListener('click', (e) => {
+const stageDockEl = document.querySelector('.stage-controls-dock');
+if (stageDockEl) {
+  stageDockEl.addEventListener('click', (e) => {
     const btn = e.target.closest('.notation-btn');
     if (!btn || btn.disabled) return;
     const move = btn.dataset.move;

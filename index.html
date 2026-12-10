@@ -121,6 +121,13 @@
       </div>
 
       <div class="nav-actions">
+        <div class="puzzle-switcher" role="group" aria-label="Select puzzle">
+          <button type="button" class="puzzle-pill active" data-puzzle="3x3">3×3</button>
+          <button type="button" class="puzzle-pill" data-puzzle="2x2" disabled>2×2</button>
+          <button type="button" class="puzzle-pill" data-puzzle="4x4" disabled>4×4</button>
+          <button type="button" class="puzzle-pill" data-puzzle="pyraminx" disabled>Pyraminx</button>
+        </div>
+
         <div class="speed-selector" role="group" aria-label="Animation Speed">
           <button type="button" class="speed-opt active" data-speed="slow" title="Slow & Clear Academic Motion">Slow</button>
           <button type="button" class="speed-opt" data-speed="medium" title="Moderate Speed">1.5×Fast</button>
@@ -271,51 +278,68 @@
 
         <!-- Floating Bottom Controls Dock -->
         <div class="stage-controls-dock">
-          <!-- Manual Notation Strip (Includes Wide/Slice moves M, M' for Roux/CFOP) -->
-          <div class="notation-strip" id="notation-strip" role="group" aria-label="Manual Layer Turns">
-            <button type="button" class="notation-btn" data-move="U"><span class="notation-dot" style="background:#facc15;"></span>U</button>
-            <button type="button" class="notation-btn" data-move="U'"><span class="notation-dot" style="background:#facc15;"></span>U′</button>
-            <button type="button" class="notation-btn" data-move="D"><span class="notation-dot" style="background:#ffffff;"></span>D</button>
-            <button type="button" class="notation-btn" data-move="D'"><span class="notation-dot" style="background:#ffffff;"></span>D′</button>
-            <button type="button" class="notation-btn" data-move="L"><span class="notation-dot" style="background:#f97316;"></span>L</button>
-            <button type="button" class="notation-btn" data-move="L'"><span class="notation-dot" style="background:#f97316;"></span>L′</button>
-            <button type="button" class="notation-btn" data-move="R"><span class="notation-dot" style="background:#ef4444;"></span>R</button>
-            <button type="button" class="notation-btn" data-move="R'"><span class="notation-dot" style="background:#ef4444;"></span>R′</button>
-            <button type="button" class="notation-btn" data-move="F"><span class="notation-dot" style="background:#10b981;"></span>F</button>
-            <button type="button" class="notation-btn" data-move="F'"><span class="notation-dot" style="background:#10b981;"></span>F′</button>
-            <button type="button" class="notation-btn" data-move="B"><span class="notation-dot" style="background:#2563eb;"></span>B</button>
-            <button type="button" class="notation-btn" data-move="B'"><span class="notation-dot" style="background:#2563eb;"></span>B′</button>
-            <button type="button" class="notation-btn" data-move="M" title="Middle Slice (M)">M</button>
-            <button type="button" class="notation-btn" data-move="M'" title="Middle Slice Prime (M')">M′</button>
+          <!-- Tabbed Notation Pad: segmented tabs switch the move group -->
+          <div class="notation-tabs" role="tablist" aria-label="Notation groups">
+            <button type="button" class="notation-tab active" data-notation-tab="basic">Basic</button>
+            <button type="button" class="notation-tab" data-notation-tab="slices">Slices</button>
+            <button type="button" class="notation-tab" data-notation-tab="rot">Rot</button>
+            <button type="button" class="notation-tab" data-notation-tab="wide">Wide</button>
           </div>
 
-          <!-- Slices / Rotations / Wide moves (compact) -->
-          <div class="notation-extra" id="notation-extra" role="group" aria-label="Slices, Rotations and Wide Moves">
-            <span class="notation-group-label">Slices</span>
-            <button type="button" class="notation-btn" data-move="E">E</button>
-            <button type="button" class="notation-btn" data-move="E'">E′</button>
-            <button type="button" class="notation-btn" data-move="S">S</button>
-            <button type="button" class="notation-btn" data-move="S'">S′</button>
-            <span class="notation-group-label">Rot</span>
-            <button type="button" class="notation-btn" data-move="x">x</button>
-            <button type="button" class="notation-btn" data-move="x'">x′</button>
-            <button type="button" class="notation-btn" data-move="y">y</button>
-            <button type="button" class="notation-btn" data-move="y'">y′</button>
-            <button type="button" class="notation-btn" data-move="z">z</button>
-            <button type="button" class="notation-btn" data-move="z'">z′</button>
-            <span class="notation-group-label">Wide</span>
-            <button type="button" class="notation-btn" data-move="r">r</button>
-            <button type="button" class="notation-btn" data-move="r'">r′</button>
-            <button type="button" class="notation-btn" data-move="u">u</button>
-            <button type="button" class="notation-btn" data-move="u'">u′</button>
-            <button type="button" class="notation-btn" data-move="f">f</button>
-            <button type="button" class="notation-btn" data-move="f'">f′</button>
-            <button type="button" class="notation-btn" data-move="l">l</button>
-            <button type="button" class="notation-btn" data-move="l'">l′</button>
-            <button type="button" class="notation-btn" data-move="d">d</button>
-            <button type="button" class="notation-btn" data-move="d'">d′</button>
-            <button type="button" class="notation-btn" data-move="b">b</button>
-            <button type="button" class="notation-btn" data-move="b'">b′</button>
+          <div class="notation-panel" id="notation-panel-basic" data-notation-panel="basic">
+            <div class="notation-grid-basic">
+              <button type="button" class="notation-btn" data-move="U"><span class="notation-dot" style="background:#facc15;"></span>U</button>
+              <button type="button" class="notation-btn" data-move="U'"><span class="notation-dot" style="background:#facc15;"></span>U′</button>
+              <button type="button" class="notation-btn" data-move="D"><span class="notation-dot" style="background:#ffffff;"></span>D</button>
+              <button type="button" class="notation-btn" data-move="D'"><span class="notation-dot" style="background:#ffffff;"></span>D′</button>
+              <button type="button" class="notation-btn" data-move="L"><span class="notation-dot" style="background:#f97316;"></span>L</button>
+              <button type="button" class="notation-btn" data-move="L'"><span class="notation-dot" style="background:#f97316;"></span>L′</button>
+              <button type="button" class="notation-btn" data-move="R"><span class="notation-dot" style="background:#ef4444;"></span>R</button>
+              <button type="button" class="notation-btn" data-move="R'"><span class="notation-dot" style="background:#ef4444;"></span>R′</button>
+              <button type="button" class="notation-btn" data-move="F"><span class="notation-dot" style="background:#10b981;"></span>F</button>
+              <button type="button" class="notation-btn" data-move="F'"><span class="notation-dot" style="background:#10b981;"></span>F′</button>
+              <button type="button" class="notation-btn" data-move="B"><span class="notation-dot" style="background:#2563eb;"></span>B</button>
+              <button type="button" class="notation-btn" data-move="B'"><span class="notation-dot" style="background:#2563eb;"></span>B′</button>
+            </div>
+          </div>
+
+          <div class="notation-panel" id="notation-panel-slices" data-notation-panel="slices" hidden>
+            <div class="notation-grid-extra">
+              <button type="button" class="notation-btn" data-move="M">M</button>
+              <button type="button" class="notation-btn" data-move="M'">M′</button>
+              <button type="button" class="notation-btn" data-move="E">E</button>
+              <button type="button" class="notation-btn" data-move="E'">E′</button>
+              <button type="button" class="notation-btn" data-move="S">S</button>
+              <button type="button" class="notation-btn" data-move="S'">S′</button>
+            </div>
+          </div>
+
+          <div class="notation-panel" id="notation-panel-rot" data-notation-panel="rot" hidden>
+            <div class="notation-grid-extra">
+              <button type="button" class="notation-btn" data-move="x">x</button>
+              <button type="button" class="notation-btn" data-move="x'">x′</button>
+              <button type="button" class="notation-btn" data-move="y">y</button>
+              <button type="button" class="notation-btn" data-move="y'">y′</button>
+              <button type="button" class="notation-btn" data-move="z">z</button>
+              <button type="button" class="notation-btn" data-move="z'">z′</button>
+            </div>
+          </div>
+
+          <div class="notation-panel" id="notation-panel-wide" data-notation-panel="wide" hidden>
+            <div class="notation-grid-extra">
+              <button type="button" class="notation-btn" data-move="r">r</button>
+              <button type="button" class="notation-btn" data-move="r'">r′</button>
+              <button type="button" class="notation-btn" data-move="u">u</button>
+              <button type="button" class="notation-btn" data-move="u'">u′</button>
+              <button type="button" class="notation-btn" data-move="f">f</button>
+              <button type="button" class="notation-btn" data-move="f'">f′</button>
+              <button type="button" class="notation-btn" data-move="l">l</button>
+              <button type="button" class="notation-btn" data-move="l'">l′</button>
+              <button type="button" class="notation-btn" data-move="d">d</button>
+              <button type="button" class="notation-btn" data-move="d'">d′</button>
+              <button type="button" class="notation-btn" data-move="b">b</button>
+              <button type="button" class="notation-btn" data-move="b'">b′</button>
+            </div>
           </div>
 
           <!-- Floating Capsule-Shaped Action Bar -->
