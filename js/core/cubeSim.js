@@ -135,7 +135,7 @@ export function topPattern(cubies) {
     const x = c.pos[0]; // -1,0,1
     const z = c.pos[2];
     const col = x + 1; // 0..2
-    const row = 1 - z; // z=+1 -> row0
+    const row = z + 1; // z=+1 (front) -> row2 (bottom of image)
     const idx = row * 3 + col;
     const sides = [];
     // outward horizontal stickers: those whose direction points away from center
@@ -214,7 +214,7 @@ export function thumbnailSvg(cells, size = 64) {
 }
 
 function gridPos(x, z) {
-  return [1 - z, x + 1]; // [row, col]
+  return [z + 1, x + 1]; // [row, col]
 }
 
 function pllArrows(cubies) {

@@ -2,7 +2,7 @@
  * Service worker for offline use.
  * Network first, cache as fallback, so a new deploy shows up at once when online.
  */
-const CACHE_VERSION = 'fastcube-v12';
+const CACHE_VERSION = 'fastcube-v13';
 
 const APP_SHELL = [
   './',
