@@ -4,11 +4,20 @@
 import { state } from './core/state.js';
 import { dom } from './core/dom.js';
 import { on } from './core/bus.js';
-import { loadSettings, loadLogs, saveLogs, saveSettings } from './core/storage.js';
+import {
+  loadSettings,
+  loadLogs,
+  saveLogs,
+  saveSettings,
+  loadLearnedCases
+} from './core/storage.js';
 import { setRotatingStatus, updateControlStates } from './ui/render.js';
 import { renderCurriculumSidebar } from './ui/sidebar.js';
 import { renderSmartSuggestions } from './ui/hud.js';
 import { renderAlgorithmLibrary } from './ui/algorithms.js';
+import { renderTrainer, setTrainerSet } from './ui/trainer.js';
+import { paintBestTime, resetTimer } from './core/timer.js';
+import { unlockAudio, playClick } from './core/sound.js';
 import { resetLiveSession, updateSolveLogsUI } from './ui/logs.js';
 import { setAutoRotate } from './ui/autorotate.js';
 import {
@@ -71,8 +80,32 @@ document.querySelectorAll('.right-tab-btn').forEach((tab) => {
     tab.setAttribute('aria-selected', 'true');
     const target = tab.dataset.rightTab;
     document.getElementById('view-algorithms').classList.toggle('active', target === 'algorithms');
+    document.getElementById('view-trainer').classList.toggle('active', target === 'trainer');
     document.getElementById('view-logs').classList.toggle('active', target === 'logs');
+    if (target === 'trainer') renderTrainer();
   });
+});
+
+/* OLL / PLL trainer set switcher */
+dom.trainerFilterBtns.forEach((btn) => {
+  btn.addEventListener('click', () => setTrainerSet(btn.dataset.set));
+});
+
+/* Sound on / off */
+function paintSoundButton() {
+  dom.btnSound.setAttribute('aria-pressed', state.sound ? 'true' : 'false');
+  dom.btnSound.classList.toggle('is-active', state.sound);
+  dom.btnSound.title = state.sound ? 'Sound on' : 'Sound off';
+}
+
+dom.btnSound.addEventListener('click', () => {
+  state.sound = !state.sound;
+  saveSettings();
+  paintSoundButton();
+  if (state.sound) {
+    unlockAudio();
+    playClick();
+  }
 });
 
 document.querySelectorAll('.speed-opt').forEach((btn) => {
@@ -118,7 +151,7 @@ dom.btnCopyLogs.addEventListener('click', () => {
   lines.push(`Executed Solution (${sess.solveNotations.length} moves): ${sess.solveNotations.join(' ') || 'None'}`);
   state.completedLogs.forEach((entry, idx) => {
     lines.push(
-      `#${state.completedLogs.length - idx} [${entry.timestamp}] (${entry.method}) | Scramble (${entry.scrambleCount}): ${entry.scrambleSeq} | Solution (${entry.solutionCount}): ${entry.solutionSeq}`
+      `#${state.completedLogs.length - idx} [${entry.timestamp}] (${entry.method}) | Time: ${entry.timeMs ? (entry.timeMs / 1000).toFixed(2) + 's' : '—'} | Scramble (${entry.scrambleCount}): ${entry.scrambleSeq} | Solution (${entry.solutionCount}): ${entry.solutionSeq}`
     );
   });
   const temp = document.createElement('textarea');
@@ -240,6 +273,11 @@ function restoreSavedState() {
     });
   }
 
+  if (saved.trainerSet) state.trainerSet = saved.trainerSet;
+
+  if (saved.sound !== null) state.sound = saved.sound;
+
+  state.learnedCases = loadLearnedCases();
   state.completedLogs = loadLogs();
 
   if (saved.autoRotate !== null) state.autoRotate = saved.autoRotate;
@@ -260,6 +298,10 @@ function initAcademicStudio() {
 
   renderCurriculumSidebar();
   renderAlgorithmLibrary();
+  renderTrainer();
+  paintBestTime();
+  paintSoundButton();
+  resetTimer();
   resetLiveSession(state.method);
   updateControlStates();
   handleResize();
@@ -271,10 +313,21 @@ function initAcademicStudio() {
   setTimeout(() => {
     scrambleCube(20);
   }, 350);
+
 }
 
 if (document.readyState === 'complete') {
   initAcademicStudio();
 } else {
   window.addEventListener('load', initAcademicStudio);
+}
+
+/* ---------------------------------------------------------------------------
+ * PWA: the service worker makes the app work offline after the first visit.
+ * Registered right away so a late load event cannot skip it.
+ * ------------------------------------------------------------------------- */
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {
+    /* Offline support is optional; the app keeps working without it. */
+  });
 }

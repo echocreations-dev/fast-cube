@@ -3,19 +3,28 @@
  */
 import { FACES } from '../config/faces.js';
 
+const SLICES = [
+  { id: 'M', name: 'Middle Slice', axis: 'x', plainDir: 1 },
+  { id: 'E', name: 'Equator Slice', axis: 'y', plainDir: 1 },
+  { id: 'S', name: 'Standing Slice', axis: 'z', plainDir: -1 }
+];
+
 export function describeMove(move) {
   const isDouble = Math.abs(move.quarters || 1) === 2;
   const face = FACES.find((f) => f.axis === move.axis && f.layer === move.layer);
   if (!face) {
-    const isMPrime = move.axis === 'x' && move.dir === -1;
-    const base = move.axis === 'x' ? (isMPrime && !isDouble ? "M'" : 'M') : `${move.axis.toUpperCase()}`;
+    // Slices: M turns like L, E like D and S like F.
+    const slice = SLICES.find((s) => s.axis === move.axis);
+    const id = slice ? slice.id : move.axis.toUpperCase();
+    const isPlain = slice ? move.dir === slice.plainDir : move.dir > 0;
+    const base = isPlain ? id : `${id}'`;
     return {
-      notation: isDouble ? `${base.replace("'", '')}2` : base,
-      faceName: 'Middle Slice',
+      notation: isDouble ? `${id}2` : base,
+      faceName: slice ? slice.name : 'Slice',
       colorName: 'Core',
       hex: '#2f7cf6',
       threeColor: 0x2f7cf6,
-      dirLabel: isDouble ? '180° ↻' : move.dir > 0 ? 'CCW ↺' : 'CW ↻'
+      dirLabel: isDouble ? '180° ↻' : isPlain ? 'CW ↻' : 'CCW ↺'
     };
   }
 
@@ -31,33 +40,65 @@ export function describeMove(move) {
   };
 }
 
+const MOVE_MAP = {
+  U: { axis: 'y', layer: 1, cwDir: -1 },
+  D: { axis: 'y', layer: -1, cwDir: 1 },
+  R: { axis: 'x', layer: 1, cwDir: -1 },
+  L: { axis: 'x', layer: -1, cwDir: 1 },
+  F: { axis: 'z', layer: 1, cwDir: -1 },
+  B: { axis: 'z', layer: -1, cwDir: 1 },
+  M: { axis: 'x', layer: 0, cwDir: 1 },
+  E: { axis: 'y', layer: 0, cwDir: 1 },
+  S: { axis: 'z', layer: 0, cwDir: -1 }
+};
+
+// A wide turn is the face plus the slice next to it: r = R + M'.
+const WIDE_MAP = {
+  r: { face: 'R', slice: { axis: 'x', layer: 0, dir: -1 } },
+  l: { face: 'L', slice: { axis: 'x', layer: 0, dir: 1 } },
+  u: { face: 'U', slice: { axis: 'y', layer: 0, dir: -1 } },
+  d: { face: 'D', slice: { axis: 'y', layer: 0, dir: 1 } },
+  f: { face: 'F', slice: { axis: 'z', layer: 0, dir: -1 } },
+  b: { face: 'B', slice: { axis: 'z', layer: 0, dir: 1 } }
+};
+
 export function parseAlgorithmString(algStr) {
   const tokens = algStr.trim().split(/\s+/);
   const moves = [];
-  const map = {
-    U: { axis: 'y', layer: 1, cwDir: -1 },
-    D: { axis: 'y', layer: -1, cwDir: 1 },
-    R: { axis: 'x', layer: 1, cwDir: -1 },
-    L: { axis: 'x', layer: -1, cwDir: 1 },
-    F: { axis: 'z', layer: 1, cwDir: -1 },
-    B: { axis: 'z', layer: -1, cwDir: 1 },
-    M: { axis: 'x', layer: 0, cwDir: 1 }
+
+  const pushFace = (spec, sign, isDouble) => {
+    moves.push({
+      axis: spec.axis,
+      layer: spec.layer,
+      dir: isDouble ? 1 : sign * spec.cwDir,
+      quarters: isDouble ? 2 : 1
+    });
   };
 
   tokens.forEach((tok) => {
     if (!tok) return;
-    const faceChar = tok[0].toUpperCase();
-    const spec = map[faceChar];
-    if (!spec) return;
-    const isPrime = tok.includes("'");
+    const isPrime = tok.includes("'") || tok.includes('′');
     const isDouble = tok.includes('2');
-    const dir = isPrime ? -spec.cwDir : spec.cwDir;
-    moves.push({
-      axis: spec.axis,
-      layer: spec.layer,
-      dir: isDouble ? 1 : dir,
-      quarters: isDouble ? 2 : 1
-    });
+    const sign = isPrime ? -1 : 1;
+    const first = tok[0];
+    const upper = first.toUpperCase();
+
+    // Wide turn (lowercase face letter): face turn + the slice behind it.
+    if (first !== upper && WIDE_MAP[first]) {
+      const wide = WIDE_MAP[first];
+      pushFace(MOVE_MAP[wide.face], sign, isDouble);
+      moves.push({
+        axis: wide.slice.axis,
+        layer: wide.slice.layer,
+        dir: isDouble ? 1 : sign * wide.slice.dir,
+        quarters: isDouble ? 2 : 1
+      });
+      return;
+    }
+
+    const spec = MOVE_MAP[upper];
+    if (!spec) return;
+    pushFace(spec, sign, isDouble);
   });
   return moves;
 }

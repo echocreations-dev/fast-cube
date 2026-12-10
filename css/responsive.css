@@ -187,9 +187,35 @@
 /* --------------------------------------------------------------------------
    4. Narrow phones (<= 480px)
    -------------------------------------------------------------------------- */
+@media (max-width: 700px) {
+  /* The sidebar shows the same step count, so the navbar keeps the timer. */
+  .nav-left-chip {
+    display: none;
+  }
+}
+
 @media (max-width: 480px) {
   .speed-selector {
     display: none;
+  }
+
+  .nav-timer {
+    height: 28px;
+    padding: 0 7px;
+    gap: 4px;
+  }
+
+  .nav-timer > span {
+    display: none;
+  }
+
+  .nav-icon-only {
+    width: 28px;
+    height: 28px;
+  }
+
+  .trainer-alg {
+    font-size: 10px;
   }
 
   .nav-actions {
@@ -234,6 +260,19 @@
   /* No room for the status pill here: the sidebar shows the same status. */
   .nav-status-pill {
     display: none;
+  }
+
+  /* Keep the app title: drop the emblem and shorten the panel button. */
+  .nav-cube-emblem {
+    display: none;
+  }
+
+  .nav-logs-text {
+    display: none;
+  }
+
+  .nav-logs-btn::after {
+    content: 'Logs';
   }
 
   .nav-icon-btn {

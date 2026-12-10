@@ -8,6 +8,8 @@ import { update3DGuideHalo } from '../scene/guide.js';
 import { describeMove, compressNotations } from './notation.js';
 import { isCubeSolved } from './solver.js';
 import { recordCompletedSolveLog } from '../ui/logs.js';
+import { stopTimer } from './timer.js';
+import { playSolved, playBest } from './sound.js';
 
 export function easeInOutCubic(t) {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -110,7 +112,11 @@ export function finishActiveTurn() {
 
     if (turn.source !== 'scramble' && isCubeSolved()) {
       state.moveHistory = [];
+      state.isNewBest = false;
+      stopTimer();
       recordCompletedSolveLog();
+      if (state.isNewBest) playBest();
+      else playSolved();
     }
   }
 

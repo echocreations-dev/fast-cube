@@ -11,6 +11,10 @@ export const dom = {
   navStatusPillEl: document.getElementById('nav-status-pill'),
   navStatusTextEl: document.getElementById('nav-status-text'),
   moveCounterEl: document.getElementById('move-counter'),
+  navTimerChipEl: document.getElementById('nav-timer'),
+  navTimerValueEl: document.getElementById('nav-timer-value'),
+  btnSound: document.getElementById('btn-sound'),
+  bestTimePillEl: document.getElementById('best-time-pill'),
 
   smartAiBadgeEl: document.getElementById('smart-ai-badge'),
   smartBadgeLabelEl: document.getElementById('smart-badge-label'),
@@ -43,5 +47,11 @@ export const dom = {
   liveSolutionSeqEl: document.getElementById('live-solution-seq'),
   logsListEl: document.getElementById('logs-list'),
   logsEmptyStateEl: document.getElementById('logs-empty-state'),
-  copyToastEl: document.getElementById('copy-toast')
+  copyToastEl: document.getElementById('copy-toast'),
+
+  trainerListEl: document.getElementById('trainer-list'),
+  trainerProgressTextEl: document.getElementById('trainer-progress-text'),
+  trainerProgressBarEl: document.getElementById('trainer-progress-bar'),
+  viewTrainerEl: document.getElementById('view-trainer'),
+  trainerFilterBtns: document.querySelectorAll('.trainer-filter-btn')
 };

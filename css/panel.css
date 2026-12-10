@@ -24,7 +24,7 @@
 
 .right-panel-tabs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 4px;
   background: rgba(232, 240, 250, 0.8);
   padding: 3px;
@@ -35,6 +35,7 @@
 
 .right-tab-btn {
   height: 28px;
+  padding: 0 4px;
   border-radius: 10px;
   border: none;
   background: transparent;

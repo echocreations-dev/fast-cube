@@ -5,6 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Rubik’s Cube — Academic CFOP & Algorithm Trainer</title>
 
+  <!-- PWA: installable app, works offline after the first visit -->
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#edf2f8" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Fast Cube" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+
   <!-- Google Fonts: Inter & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -22,6 +32,7 @@
   <link rel="stylesheet" href="css/hud.css" />
   <link rel="stylesheet" href="css/panel.css" />
   <link rel="stylesheet" href="css/controls.css" />
+  <link rel="stylesheet" href="css/trainer.css" />
   <link rel="stylesheet" href="css/responsive.css" />
 
   <!-- Three.js (r128) + OrbitControls with automatic CDN fallback -->
@@ -70,18 +81,31 @@
           <button type="button" class="speed-opt" data-speed="medium" title="Moderate Speed">1.5×Fast</button>
         </div>
 
-        <div class="nav-chip" title="Steps Remaining in Current Method">
+        <div class="nav-chip nav-left-chip" title="Steps Remaining in Current Method">
           <span>Left</span>
           <strong id="move-counter">0</strong>
         </div>
+
+        <div class="nav-chip nav-timer" id="nav-timer" title="Solve timer — starts on your first turn">
+          <span>Time</span>
+          <strong id="nav-timer-value">0.00</strong>
+        </div>
+
+        <button type="button" class="nav-icon-btn nav-icon-only" id="btn-sound" aria-pressed="true" title="Toggle sound">
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+            <path d="M18.5 5.5a9 9 0 0 1 0 13"></path>
+          </svg>
+        </button>
 
         <div class="nav-status-pill" id="nav-status-pill" aria-live="polite">
           <span class="status-dot"></span>
           <span id="nav-status-text">Ready</span>
         </div>
 
-        <button type="button" class="nav-icon-btn is-active" id="btn-toggle-logs" title="Toggle Algorithms & Solve Logs Panel">
-          <span>CFOP / Logs</span>
+        <button type="button" class="nav-icon-btn nav-logs-btn is-active" id="btn-toggle-logs" title="Toggle Algorithms & Solve Logs Panel">
+          <span class="nav-logs-text">CFOP / Logs</span>
         </button>
       </div>
     </header>
@@ -241,8 +265,9 @@
       <!-- Right Column: Academic Algorithm Library & Solve Logs -->
       <aside class="logs-panel" id="logs-panel" aria-label="CFOP Algorithm Library and Solve Logs">
         <div class="right-panel-tabs" role="tablist">
-          <button type="button" class="right-tab-btn active" data-right-tab="algorithms" role="tab" aria-selected="true">CFOP Algorithms</button>
-          <button type="button" class="right-tab-btn" data-right-tab="logs" role="tab" aria-selected="false">Solve Logs</button>
+          <button type="button" class="right-tab-btn active" data-right-tab="algorithms" role="tab" aria-selected="true">CFOP</button>
+          <button type="button" class="right-tab-btn" data-right-tab="trainer" role="tab" aria-selected="false">OLL / PLL</button>
+          <button type="button" class="right-tab-btn" data-right-tab="logs" role="tab" aria-selected="false">Logs</button>
         </div>
 
         <!-- TAB 1: Interactive CFOP / F2L / OLL / PLL Algorithm Drill Library -->
@@ -252,10 +277,28 @@
           </div>
         </div>
 
-        <!-- TAB 2: Training Telemetry & Solve Logs -->
+        <!-- TAB 2: OLL / PLL Case Trainer -->
+        <div class="panel-view" id="view-trainer">
+          <div class="trainer-toolbar">
+            <div class="trainer-filter-row" role="group" aria-label="Select trainer set">
+              <button type="button" class="trainer-filter-btn active" data-set="OLL">OLL · 30</button>
+              <button type="button" class="trainer-filter-btn" data-set="PLL">PLL · 20</button>
+            </div>
+            <div class="trainer-progress-row">
+              <span id="trainer-progress-text">0 / 30 learned</span>
+            </div>
+            <div class="trainer-progress-track">
+              <div class="trainer-progress-bar" id="trainer-progress-bar"></div>
+            </div>
+          </div>
+          <div class="trainer-list" id="trainer-list"></div>
+        </div>
+
+        <!-- TAB 3: Training Telemetry & Solve Logs -->
         <div class="panel-view" id="view-logs">
           <div class="logs-toolbar">
             <span class="logs-toolbar-title">Training Telemetry</span>
+            <span class="best-time-pill" id="best-time-pill">Best —</span>
             <div class="logs-actions">
               <button type="button" class="log-mini-btn" id="btn-copy-logs">Copy</button>
               <button type="button" class="log-mini-btn" id="btn-clear-logs">Clear</button>

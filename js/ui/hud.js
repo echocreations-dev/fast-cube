@@ -10,6 +10,8 @@ import { isCubeSolved, evaluateStageCompletion, getOptimizedSolutionMoves } from
 import { update3DGuideHalo } from '../scene/guide.js';
 import { enqueueMove } from '../core/turns.js';
 import { setAutoRotate } from './autorotate.js';
+import { startTimer } from '../core/timer.js';
+import { playStart } from '../core/sound.js';
 
 export function renderSmartSuggestions() {
   const solved = isCubeSolved();
@@ -128,6 +130,10 @@ export function renderSmartSuggestions() {
     chip.addEventListener('click', () => {
       if (state.isBusy || state.isSequenceRunning) return;
       if (state.autoRotate) setAutoRotate(false);
+      if (!state.timerRunning) {
+        startTimer();
+        playStart();
+      }
       const profile = SPEED_PROFILES[state.speedMode];
       solutionMoves.slice(0, idx + 1).forEach((stepMove) => {
         enqueueMove(

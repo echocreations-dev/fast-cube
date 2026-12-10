@@ -10,6 +10,8 @@ import { enqueueMove, waitForQueueCompletion } from '../core/turns.js';
 import { setRotatingStatus } from '../ui/render.js';
 import { resetLiveSession } from '../ui/logs.js';
 import { setAutoRotate } from '../ui/autorotate.js';
+import { startTimer, resetTimer } from '../core/timer.js';
+import { playStart } from '../core/sound.js';
 
 export function generateWCAScramble(moveCount = 20) {
   const faces = [
@@ -62,6 +64,7 @@ export async function scrambleCube(moveCount = 20) {
 
   if (isCubeSolved()) {
     resetLiveSession(state.method);
+    resetTimer();
   }
 
   const profile = SPEED_PROFILES[state.speedMode];
@@ -147,6 +150,7 @@ export function resetCube() {
 
   buildRubiksCube();
   resetLiveSession(state.method);
+  resetTimer();
   setRotatingStatus(false);
 }
 
@@ -176,6 +180,11 @@ export function executeNotationMove(notation) {
   if (moves.length === 0) return;
 
   if (state.autoRotate) setAutoRotate(false);
+  // The timer starts on the first turn the user makes after a scramble.
+  if (!state.timerRunning && !isCubeSolved()) {
+    startTimer();
+    playStart();
+  }
   const profile = SPEED_PROFILES[state.speedMode];
   moves.forEach((m) => {
     enqueueMove(

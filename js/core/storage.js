@@ -6,6 +6,8 @@ import { state } from './state.js';
 
 const SETTINGS_KEY = 'fastcube.settings.v1';
 const LOGS_KEY = 'fastcube.logs.v1';
+const LEARNED_KEY = 'fastcube.learned.v1';
+const BEST_KEY = 'fastcube.best.v1';
 const LOG_LIMIT = 50;
 
 function readJSON(key, fallback) {
@@ -33,7 +35,9 @@ export function loadSettings() {
   return {
     method: ['CFOP', 'LBL', 'ROUX'].includes(saved.method) ? saved.method : null,
     speedMode: ['slow', 'medium'].includes(saved.speedMode) ? saved.speedMode : null,
-    autoRotate: typeof saved.autoRotate === 'boolean' ? saved.autoRotate : null
+    autoRotate: typeof saved.autoRotate === 'boolean' ? saved.autoRotate : null,
+    sound: typeof saved.sound === 'boolean' ? saved.sound : null,
+    trainerSet: saved.trainerSet === 'PLL' ? 'PLL' : saved.trainerSet === 'OLL' ? 'OLL' : null
   };
 }
 
@@ -41,8 +45,29 @@ export function saveSettings() {
   writeJSON(SETTINGS_KEY, {
     method: state.method,
     speedMode: state.speedMode,
-    autoRotate: state.autoRotate
+    autoRotate: state.autoRotate,
+    sound: state.sound,
+    trainerSet: state.trainerSet
   });
+}
+
+export function loadLearnedCases() {
+  const saved = readJSON(LEARNED_KEY, []);
+  if (!Array.isArray(saved)) return [];
+  return saved.filter((id) => typeof id === 'string');
+}
+
+export function saveLearnedCases() {
+  writeJSON(LEARNED_KEY, state.learnedCases);
+}
+
+export function loadBestTime() {
+  const saved = readJSON(BEST_KEY, 0);
+  return typeof saved === 'number' && saved > 0 ? saved : 0;
+}
+
+export function saveBestTime(ms) {
+  writeJSON(BEST_KEY, ms);
 }
 
 export function loadLogs() {

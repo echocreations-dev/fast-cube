@@ -6,6 +6,7 @@ import { dom } from '../core/dom.js';
 import { describeMove } from '../core/notation.js';
 import { isCubeSolved, getOptimizedSolutionMoves } from '../core/solver.js';
 import { saveLogs } from '../core/storage.js';
+import { formatTime, paintBestTime } from '../core/timer.js';
 
 export function resetLiveSession(method = state.method) {
   state.currentSession = {
@@ -25,12 +26,14 @@ export function recordCompletedSolveLog() {
   state.completedLogs.unshift({
     timestamp: timeStr,
     method: sess.method,
+    timeMs: state.lastSolveMs || 0,
     scrambleSeq: sess.scrambleNotations.join(' ') || 'Manual Setup',
     scrambleCount: sess.scrambleNotations.length,
     solutionSeq: sess.solveNotations.join(' ') || '—',
     solutionCount: sess.solveNotations.length
   });
   saveLogs();
+  paintBestTime();
   updateSolveLogsUI();
 }
 
@@ -88,6 +91,10 @@ export function updateSolveLogsUI() {
         <div class="log-metric-pill">
           <span>Solution</span>
           <strong>${entry.solutionCount} moves</strong>
+        </div>
+        <div class="log-metric-pill">
+          <span>Time</span>
+          <strong>${entry.timeMs ? formatTime(entry.timeMs) : '—'}</strong>
         </div>
       </div>
       <div class="notation-box">
