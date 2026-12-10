@@ -21,6 +21,7 @@ export const state = {
   lessonProgress: [false, false, false, false],
   learnedCases: [],
   moveHistory: [],
+  cubeOrientation: null,
   animationQueue: [],
   activeTurn: null,
   cameraTween: null,

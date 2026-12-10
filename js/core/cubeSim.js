@@ -69,7 +69,7 @@ export function createSolvedCube() {
 
 function quarter(cubies, axisIdx, layer, sign) {
   cubies.forEach((c) => {
-    if (c.pos[axisIdx] !== layer) return;
+    if (layer !== null && c.pos[axisIdx] !== layer) return;
     // rotate position
     const v = c.pos;
     let newPos;
@@ -98,7 +98,7 @@ function quarter(cubies, axisIdx, layer, sign) {
 export function applyMove(cubies, move) {
   const axisIdx = 'xyz'.indexOf(move.axis);
   if (axisIdx < 0) return;
-  const layer = move.layer;
+  const layer = (move && move.whole) ? null : move.layer;
   const sign = move.dir > 0 ? 1 : -1;
   const q = Math.abs(move.quarters || 1);
   for (let i = 0; i < q; i++) {
@@ -118,7 +118,8 @@ export function inverseMoves(moves) {
       axis: m.axis,
       layer: m.layer,
       dir: (Math.abs(m.quarters || 1) === 2) ? m.dir : -m.dir,
-      quarters: m.quarters || 1
+      quarters: m.quarters || 1,
+      whole: !!m.whole
     }));
 }
 
@@ -289,4 +290,50 @@ export function caseThumbnailSvg(item, parseFn, size = 64) {
     return pllThumbnailSvg(cells, arrows, size);
   }
   return ollThumbnailSvg(cells, size);
+}
+
+// Rotation-invariant solved check: a cube is solved if it matches any of the
+// 24 globally-rotated solved configurations.
+let _solvedConfigs = null;
+function solvedConfigs() {
+  if (_solvedConfigs) return _solvedConfigs;
+  const base = createSolvedCube();
+  const seen = new Set();
+  const configs = [];
+  const queue = [cloneCubies(base)];
+  // generate via rotations around x/y/z
+  function key(cs) { return cs.map(c => c.pos.join(',') + '|' + Object.values(c.stickers).join(',')).join(';'); }
+  function cloneCubies(cs) { return cs.map(c => ({ pos: c.pos.slice(), stickers: { ...c.stickers } })); }
+  seen.add(key(base));
+  configs.push(cloneCubies(base));
+  // BFS
+  const dirs = [[0,1],[1,1],[2,1]]; // axisIdx, sign
+  let changed = true;
+  while (changed) {
+    changed = false;
+    const current = configs.slice();
+    for (const cfg of current) {
+      for (let ax = 0; ax < 3; ax++) {
+        for (const sgn of [1, -1]) {
+          const nc = cloneCubies(cfg);
+          quarter(nc, ax, null, sgn);
+          const k = key(nc);
+          if (!seen.has(k)) {
+            seen.add(k);
+            configs.push(nc);
+            changed = true;
+          }
+        }
+      }
+    }
+  }
+  _solvedConfigs = configs;
+  return configs;
+}
+
+export function isSolvedCubies(cubies) {
+  const cfgs = solvedConfigs();
+  const key = (cs) => cs.map(c => c.pos.join(',') + '|' + Object.values(c.stickers).join(',')).join(';');
+  const target = key(cubies);
+  return cfgs.some((c) => key(c) === target);
 }

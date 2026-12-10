@@ -9,22 +9,92 @@ const SLICES = [
   { id: 'S', name: 'Standing Slice', axis: 'z', plainDir: -1 }
 ];
 
+const ROTATIONS = [
+  { id: 'x', name: 'X Rotation', axis: 'x', plainDir: -1 },
+  { id: 'y', name: 'Y Rotation', axis: 'y', plainDir: -1 },
+  { id: 'z', name: 'Z Rotation', axis: 'z', plainDir: -1 }
+];
+
+const WIDE_MAP = {
+  r: { face: 'R', slice: { axis: 'x', layer: 0, dir: -1 } },
+  l: { face: 'L', slice: { axis: 'x', layer: 0, dir: 1 } },
+  u: { face: 'U', slice: { axis: 'y', layer: 0, dir: -1 } },
+  d: { face: 'D', slice: { axis: 'y', layer: 0, dir: 1 } },
+  f: { face: 'F', slice: { axis: 'z', layer: 0, dir: -1 } },
+  b: { face: 'B', slice: { axis: 'z', layer: 0, dir: 1 } }
+};
+
+const MOVE_MAP = {
+  U: { axis: 'y', layer: 1, cwDir: -1 },
+  D: { axis: 'y', layer: -1, cwDir: 1 },
+  R: { axis: 'x', layer: 1, cwDir: -1 },
+  L: { axis: 'x', layer: -1, cwDir: 1 },
+  F: { axis: 'z', layer: 1, cwDir: -1 },
+  B: { axis: 'z', layer: -1, cwDir: 1 },
+  M: { axis: 'x', layer: 0, cwDir: 1 },
+  E: { axis: 'y', layer: 0, cwDir: 1 },
+  S: { axis: 'z', layer: 0, cwDir: -1 }
+};
+
+// Whole-cube rotations follow the corresponding face direction.
+const ROTATION_MAP = {
+  x: { axis: 'x', cwDir: -1, whole: true },
+  y: { axis: 'y', cwDir: -1, whole: true },
+  z: { axis: 'z', cwDir: -1, whole: true }
+};
+
 export function describeMove(move) {
+  // Whole-cube rotation
+  if (move && move.whole) {
+    const rot = ROTATIONS.find((r) => r.axis === move.axis);
+    const isDouble = Math.abs(move.quarters || 1) === 2;
+    const isCW = move.dir === (rot ? rot.plainDir : -1) * 1; // plain dir
+    // Determine notation letter
+    const id = move.axis; // x/y/z
+    const upper = id.toUpperCase();
+    // rotations are lowercase in notation
+    let notation;
+    if (isDouble) notation = `${id}2`;
+    else if (move.dir === (rot ? rot.plainDir : -1)) notation = id;
+    else notation = `${id}'`;
+    return {
+      notation,
+      faceName: rot ? rot.name : 'Rotation',
+      colorName: 'Core',
+      hex: '#64748b',
+      threeColor: 0x64748b,
+      dirLabel: isDouble ? '180° ↻' : (move.dir === (rot ? rot.plainDir : -1) ? 'CW ↻' : 'CCW ↺')
+    };
+  }
+
   const isDouble = Math.abs(move.quarters || 1) === 2;
   const face = FACES.find((f) => f.axis === move.axis && f.layer === move.layer);
   if (!face) {
-    // Slices: M turns like L, E like D and S like F.
-    const slice = SLICES.find((s) => s.axis === move.axis);
-    const id = slice ? slice.id : move.axis.toUpperCase();
-    const isPlain = slice ? move.dir === slice.plainDir : move.dir > 0;
-    const base = isPlain ? id : `${id}'`;
+    // Slices
+    const slice = SLICES.find((s) => s.axis === move.axis && s.id && move.layer === 0 && (s.id === 'M' || s.id === 'E' || s.id === 'S'));
+    // Better: identify slice by axis+layer 0
+    const sliceById = SLICES.find((s) => s.axis === move.axis);
+    if (sliceById && move.layer === 0) {
+      const isPlain = move.dir === sliceById.plainDir;
+      const base = isPlain ? sliceById.id : `${sliceById.id}'`;
+      return {
+        notation: isDouble ? `${sliceById.id}2` : base,
+        faceName: sliceById.name,
+        colorName: 'Core',
+        hex: '#2f7cf6',
+        threeColor: 0x2f7cf6,
+        dirLabel: isDouble ? '180° ↻' : isPlain ? 'CW ↻' : 'CCW ↺'
+      };
+    }
+    const id = move.axis.toUpperCase();
+    const isCW = move.dir > 0;
     return {
-      notation: isDouble ? `${id}2` : base,
-      faceName: slice ? slice.name : 'Slice',
+      notation: isDouble ? `${id}2` : (isCW ? id : `${id}'`),
+      faceName: 'Slice',
       colorName: 'Core',
       hex: '#2f7cf6',
       threeColor: 0x2f7cf6,
-      dirLabel: isDouble ? '180° ↻' : isPlain ? 'CW ↻' : 'CCW ↺'
+      dirLabel: isDouble ? '180° ↻' : isCW ? 'CW ↻' : 'CCW ↺'
     };
   }
 
@@ -40,28 +110,6 @@ export function describeMove(move) {
   };
 }
 
-const MOVE_MAP = {
-  U: { axis: 'y', layer: 1, cwDir: -1 },
-  D: { axis: 'y', layer: -1, cwDir: 1 },
-  R: { axis: 'x', layer: 1, cwDir: -1 },
-  L: { axis: 'x', layer: -1, cwDir: 1 },
-  F: { axis: 'z', layer: 1, cwDir: -1 },
-  B: { axis: 'z', layer: -1, cwDir: 1 },
-  M: { axis: 'x', layer: 0, cwDir: 1 },
-  E: { axis: 'y', layer: 0, cwDir: 1 },
-  S: { axis: 'z', layer: 0, cwDir: -1 }
-};
-
-// A wide turn is the face plus the slice next to it: r = R + M'.
-const WIDE_MAP = {
-  r: { face: 'R', slice: { axis: 'x', layer: 0, dir: -1 } },
-  l: { face: 'L', slice: { axis: 'x', layer: 0, dir: 1 } },
-  u: { face: 'U', slice: { axis: 'y', layer: 0, dir: -1 } },
-  d: { face: 'D', slice: { axis: 'y', layer: 0, dir: 1 } },
-  f: { face: 'F', slice: { axis: 'z', layer: 0, dir: -1 } },
-  b: { face: 'B', slice: { axis: 'z', layer: 0, dir: 1 } }
-};
-
 export function parseAlgorithmString(algStr) {
   const tokens = algStr.trim().split(/\s+/);
   const moves = [];
@@ -70,35 +118,79 @@ export function parseAlgorithmString(algStr) {
     moves.push({
       axis: spec.axis,
       layer: spec.layer,
-      dir: isDouble ? 1 : sign * spec.cwDir,
+      dir: isDouble ? (spec.cwDir > 0 ? 1 : -1) * 0 + (isDouble ? (spec.cwDir > 0 ? 1 : -1) : 0) : 0,
       quarters: isDouble ? 2 : 1
     });
+    // fix dir properly below by recompute
   };
 
+  // We'll build moves manually instead of pushFace misuse.
   tokens.forEach((tok) => {
     if (!tok) return;
     const isPrime = tok.includes("'") || tok.includes('′');
     const isDouble = tok.includes('2');
     const sign = isPrime ? -1 : 1;
-    const first = tok[0];
-    const upper = first.toUpperCase();
 
-    // Wide turn (lowercase face letter): face turn + the slice behind it.
-    if (first !== upper && WIDE_MAP[first]) {
-      const wide = WIDE_MAP[first];
-      pushFace(MOVE_MAP[wide.face], sign, isDouble);
+    // strip modifiers
+    let base = tok.replace(/['′2]/g, '');
+    // w-notation
+    let wide = false;
+    if (/w$/i.test(base)) {
+      wide = true;
+      base = base.slice(0, -1);
+    }
+    const first = base[0];
+    const upper = first.toUpperCase();
+    const lower = first.toLowerCase();
+
+    // Whole-cube rotation (lowercase x/y/z, not wide)
+    if (!wide && (lower === 'x' || lower === 'y' || lower === 'z') && first === lower) {
+      const rot = ROTATION_MAP[lower];
       moves.push({
-        axis: wide.slice.axis,
-        layer: wide.slice.layer,
-        dir: isDouble ? 1 : sign * wide.slice.dir,
-        quarters: isDouble ? 2 : 1
+        axis: rot.axis,
+        layer: null,
+        dir: isDouble ? rot.cwDir : sign * rot.cwDir,
+        quarters: isDouble ? 2 : 1,
+        whole: true
       });
       return;
     }
 
+    // Wide move via lowercase first letter or w-notation
+    const wideKey = lower;
+    if (wide || (first !== upper && WIDE_MAP[first])) {
+      const key = wide ? lower : first;
+      const wideDef = WIDE_MAP[key];
+      if (wideDef) {
+        const faceSpec = MOVE_MAP[wideDef.face];
+        // outer face
+        moves.push({
+          axis: faceSpec.axis,
+          layer: faceSpec.layer,
+          dir: isDouble ? faceSpec.cwDir : sign * faceSpec.cwDir,
+          quarters: isDouble ? 2 : 1
+        });
+        // adjacent slice
+        moves.push({
+          axis: wideDef.slice.axis,
+          layer: wideDef.slice.layer,
+          dir: isDouble ? wideDef.slice.dir : sign * wideDef.slice.dir,
+          quarters: isDouble ? 2 : 1
+        });
+        return;
+      }
+    }
+
+    // Slice or face
     const spec = MOVE_MAP[upper];
     if (!spec) return;
-    pushFace(spec, sign, isDouble);
+    moves.push({
+      axis: spec.axis,
+      layer: spec.layer,
+      dir: isDouble ? (spec.cwDir > 0 ? 1 : -1) : sign * spec.cwDir,
+      quarters: isDouble ? 2 : 1
+    });
+    // For double moves, dir should be cwDir direction (180). Ensure: if isDouble, dir = spec.cwDir (which is ±1). Already set above as spec.cwDir>0?1:-1 = spec.cwDir. Good.
   });
   return moves;
 }

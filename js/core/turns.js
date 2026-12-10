@@ -37,7 +37,7 @@ export function startNextTurn() {
   pivotGroup.rotation.set(0, 0, 0);
   pivotGroup.updateMatrixWorld();
 
-  const selectedCubies = cubies.filter((c) => c.userData.grid[next.axis] === next.layer);
+  const selectedCubies = next.whole ? cubies.slice() : cubies.filter((c) => c.userData.grid[next.axis] === next.layer);
   selectedCubies.forEach((c) => pivotGroup.attach(c));
 
   const quarters = Math.abs(next.quarters || 1);
@@ -83,17 +83,26 @@ export function finishActiveTurn() {
   const notationStr = describeMove(turn).notation;
   const quarters = Math.abs(turn.quarters || 1);
 
+  if (turn.whole) {
+    // update global orientation from any cubie (they all share it)
+    if (turn.cubies && turn.cubies.length) {
+      state.cubeOrientation = turn.cubies[0].quaternion.clone();
+    }
+  }
+
   if (turn.recordHistory) {
-    for (let q = 0; q < quarters; q++) {
-      const last = state.moveHistory[state.moveHistory.length - 1];
-      if (last && last.axis === turn.axis && last.layer === turn.layer && last.dir === -turn.dir) {
-        state.moveHistory.pop();
-      } else {
-        state.moveHistory.push({
-          axis: turn.axis,
-          layer: turn.layer,
-          dir: turn.dir
-        });
+    if (!turn.whole) {
+      for (let q = 0; q < quarters; q++) {
+        const last = state.moveHistory[state.moveHistory.length - 1];
+        if (last && last.axis === turn.axis && last.layer === turn.layer && last.dir === -turn.dir) {
+          state.moveHistory.pop();
+        } else {
+          state.moveHistory.push({
+            axis: turn.axis,
+            layer: turn.layer,
+            dir: turn.dir
+          });
+        }
       }
     }
 

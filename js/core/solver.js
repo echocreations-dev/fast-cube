@@ -15,8 +15,19 @@ export function isCubieSolved(c) {
 
 export function isCubeSolved() {
   if (cubies.length !== 27) return false;
+  const orient = state.cubeOrientation || new THREE.Quaternion();
+  // rotation from initial to current global orientation
   for (let i = 0; i < cubies.length; i++) {
-    if (!isCubieSolved(cubies[i])) return false;
+    const c = cubies[i];
+    const init = c.userData.initialGrid;
+    // expected current grid = orient * init
+    const v = new THREE.Vector3(init.x, init.y, init.z).applyQuaternion(orient);
+    const ex = Math.round(v.x);
+    const ey = Math.round(v.y);
+    const ez = Math.round(v.z);
+    if (c.userData.grid.x !== ex || c.userData.grid.y !== ey || c.userData.grid.z !== ez) return false;
+    // orientation check: cubie quaternion should equal orient
+    if (Math.abs(c.quaternion.dot(orient)) < 0.999) return false;
   }
   return true;
 }

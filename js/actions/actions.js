@@ -147,6 +147,7 @@ export function resetCube() {
   state.activeTurn = null;
   state.moveHistory = [];
   state.cameraTween = null;
+  state.cubeOrientation = new THREE.Quaternion();
 
   buildRubiksCube();
   resetLiveSession(state.method);

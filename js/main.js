@@ -285,6 +285,16 @@ dom.notationStripEl.addEventListener('click', (e) => {
   if (move) executeNotationMove(move);
 });
 
+const notationExtraEl = document.getElementById('notation-extra');
+if (notationExtraEl) {
+  notationExtraEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('.notation-btn');
+    if (!btn || btn.disabled) return;
+    const move = btn.dataset.move;
+    if (move) executeNotationMove(move);
+  });
+}
+
 /* ---------------------------------------------------------------------------
  * Keyboard shortcuts
  * ------------------------------------------------------------------------- */
