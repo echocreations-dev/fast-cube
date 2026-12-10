@@ -14,7 +14,7 @@ import {
 } from './core/storage.js';
 import { setRotatingStatus, updateControlStates } from './ui/render.js';
 import { renderCurriculumSidebar } from './ui/sidebar.js';
-import { renderCfopLessons, renderLessonModeUI, startLessonMode, stopLessonMode, tickLessonMode } from './ui/lessons.js';
+import { renderCfopLessons, renderLessonModeUI, renderLessonWorkspace, startLessonMode, stopLessonMode, tickLessonMode } from './ui/lessons.js';
 import { renderSmartSuggestions } from './ui/hud.js';
 import { renderAlgorithmLibrary } from './ui/algorithms.js';
 import { renderTrainer, setTrainerSet } from './ui/trainer.js';
@@ -37,7 +37,10 @@ import { initPWA } from './core/pwa.js';
 /* ---------------------------------------------------------------------------
  * Engine events -> UI
  * ------------------------------------------------------------------------- */
-on('busy', (isBusy) => setRotatingStatus(isBusy));
+on('busy', (isBusy) => {
+  setRotatingStatus(isBusy);
+  renderLessonWorkspace();
+});
 on('progress', () => {
   renderCurriculumSidebar();
   renderSmartSuggestions();
@@ -409,6 +412,9 @@ function initAcademicStudio() {
   resetLiveSession(state.method);
   updateControlStates();
   handleResize();
+  setTimeout(handleResize, 60);
+  setTimeout(handleResize, 250);
+  setTimeout(handleResize, 700);
   startRenderLoop();
   watchResize();
   initPointerControls();

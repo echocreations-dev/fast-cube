@@ -23,10 +23,10 @@
   gap: 4px;
   padding: 4px;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.62);
+  background: rgba(15, 23, 42, 0.85);
   backdrop-filter: blur(20px) saturate(170%);
   -webkit-backdrop-filter: blur(20px) saturate(170%);
-  border: 1px solid rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .notation-tab {
@@ -35,7 +35,7 @@
   border-radius: 9999px;
   border: none;
   background: transparent;
-  color: var(--text-secondary);
+  color: #94A3B8;
   font-family: inherit;
   font-size: 11px;
   font-weight: 600;
@@ -44,19 +44,19 @@
 }
 
 .notation-tab.active {
-  background: #ffffff;
-  color: #1d4ed8;
-  box-shadow: 0 2px 6px rgba(32, 54, 84, 0.1);
+  background: rgba(255, 255, 255, 0.12);
+  color: #F8FAFC;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
 }
 
 .notation-panel {
   pointer-events: auto;
   padding: 6px 8px;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.68);
+  background: rgba(15, 23, 42, 0.85);
   backdrop-filter: blur(24px) saturate(175%);
   -webkit-backdrop-filter: blur(24px) saturate(175%);
-  border: 1px solid rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .notation-grid-basic {
@@ -104,9 +104,9 @@
   height: 28px;
   padding: 0 7px;
   border-radius: 9999px;
-  border: 1px solid rgba(255, 255, 255, 0.65);
-  background: rgba(255, 255, 255, 0.55);
-  color: var(--text-primary);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(15, 23, 42, 0.6);
+  color: #F8FAFC;
   font-family: 'JetBrains Mono', monospace;
   font-size: 11px;
   font-weight: 600;
@@ -232,10 +232,10 @@
   gap: 2px;
   padding: 3px;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.62);
+  background: rgba(15, 23, 42, 0.85);
   backdrop-filter: blur(20px) saturate(170%);
   -webkit-backdrop-filter: blur(20px) saturate(170%);
-  border: 1px solid rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .puzzle-pill {
@@ -244,7 +244,7 @@
   border-radius: 9999px;
   border: none;
   background: transparent;
-  color: var(--text-secondary);
+  color: #94A3B8;
   font-family: inherit;
   font-size: 11px;
   font-weight: 600;
@@ -253,9 +253,9 @@
 }
 
 .puzzle-pill.active {
-  background: #ffffff;
-  color: #1d4ed8;
-  box-shadow: 0 2px 6px rgba(32, 54, 84, 0.1);
+  background: rgba(255, 255, 255, 0.12);
+  color: #F8FAFC;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
 }
 
 .puzzle-pill:disabled {

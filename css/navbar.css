@@ -114,17 +114,17 @@
   height: 30px;
   padding: 0 10px;
   border-radius: 9999px;
-  background: rgba(238, 244, 251, 0.78);
-  border: 1px solid rgba(255, 255, 255, 0.9);
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   font-size: 11.5px;
   font-weight: 500;
-  color: var(--text-secondary);
+  color: #94A3B8;
   white-space: nowrap;
 }
 
 .nav-chip strong {
   font-weight: 700;
-  color: var(--text-primary);
+  color: #F8FAFC;
   font-variant-numeric: tabular-nums;
 }
 
@@ -135,11 +135,11 @@
   height: 30px;
   padding: 0 11px;
   border-radius: 9999px;
-  background: rgba(238, 244, 251, 0.78);
-  border: 1px solid rgba(255, 255, 255, 0.9);
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   font-size: 11.5px;
   font-weight: 500;
-  color: var(--text-secondary);
+  color: #F8FAFC;
   transition: all 0.25s ease;
 }
 

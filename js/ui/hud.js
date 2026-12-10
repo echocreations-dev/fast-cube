@@ -90,7 +90,7 @@ export function renderSmartSuggestions() {
   dom.smartAlgoDescEl.textContent = activeStage.desc;
   dom.smartAlgoFormulaEl.textContent = activeStage.formula;
 
-  const allNotationBtns = dom.notationStripEl.querySelectorAll('.notation-btn');
+  const allNotationBtns = document.querySelectorAll('.notation-btn');
   allNotationBtns.forEach((btn) => btn.classList.remove('is-suggested'));
 
   if (state.sequenceMode === 'scrambling') {

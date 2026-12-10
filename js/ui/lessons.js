@@ -13,6 +13,7 @@ import { setAutoRotate } from './autorotate.js';
 import { updateControlStates } from './render.js';
 import { evaluateStageCompletion } from '../core/solver.js';
 import { resetCube, scrambleCube } from '../actions/actions.js';
+import { handleResize } from '../scene/loop.js';
 import { saveSettings, saveLessonProgress } from '../core/storage.js';
 
 let lessonTransitioning = false;
@@ -86,6 +87,33 @@ export function renderCfopLessons() {
   });
 }
 
+export function renderLessonWorkspace() {
+  if (!dom.lessonWorkspaceCardEl) return;
+  if (!state.lessonMode) {
+    dom.lessonWorkspaceCardEl.hidden = true;
+    return;
+  }
+  dom.lessonWorkspaceCardEl.hidden = false;
+  const stage = CURRICULA.CFOP.stages[state.lessonStage];
+  const busy = state.isBusy || state.isSequenceRunning;
+  if (dom.lessonWorkspaceTitleEl) {
+    dom.lessonWorkspaceTitleEl.textContent = busy ? `${stage.code} · Setting up…` : `${stage.code} · ${stage.title}`;
+  }
+  if (dom.lessonWorkspaceProgressEl) {
+    dom.lessonWorkspaceProgressEl.textContent = `${state.lessonStage + 1}/4`;
+  }
+  if (dom.lessonWorkspaceDescEl) {
+    dom.lessonWorkspaceDescEl.textContent = stage.desc;
+  }
+  if (dom.lessonWorkspaceFormulaEl) {
+    dom.lessonWorkspaceFormulaEl.textContent = stage.formula;
+  }
+  if (dom.lessonWsPrevBtn) dom.lessonWsPrevBtn.disabled = busy || state.lessonStage <= 0;
+  if (dom.lessonWsNextBtn) dom.lessonWsNextBtn.disabled = busy || state.lessonStage >= 3;
+  if (dom.lessonWsDemoBtn) dom.lessonWsDemoBtn.disabled = busy;
+  if (dom.lessonWsExitBtn) dom.lessonWsExitBtn.disabled = busy;
+}
+
 export function renderLessonModeUI() {
   if (!dom.lessonModeStatusEl || !dom.btnLessonToggle) return;
   if (state.lessonMode) {
@@ -126,9 +154,6 @@ export async function startLessonMode() {
   if (first === -1) first = 0;
   state.lessonStage = first;
 
-  resetCube();
-  await scrambleCube(20);
-
   state.lessonMode = true;
   state.freeSolve = true;
   saveSettings();
@@ -137,8 +162,59 @@ export async function startLessonMode() {
   dom.btnSmartSolve.querySelector('span').textContent = 'Assistant off';
   updateControlStates();
 
+  // Full-screen lesson workspace: hide the side panels so the 3D cube takes over.
+  if (dom.sidebarEl) dom.sidebarEl.classList.add('is-collapsed');
+  if (dom.logsPanelEl) dom.logsPanelEl.classList.add('is-hidden');
+  if (dom.btnToggleLogs) dom.btnToggleLogs.classList.remove('is-active');
+  setTimeout(handleResize, 60);
+
   renderLessonModeUI();
   renderCfopLessons();
+  renderLessonWorkspace();
+
+  // Setup state: scramble the cube for the first stage.
+  resetCube();
+  renderLessonWorkspace();
+  await scrambleCube(20);
+  renderLessonModeUI();
+  renderLessonWorkspace();
+}
+
+export async function goToLessonStage(idx) {
+  if (!state.lessonMode) return;
+  if (idx < 0 || idx > 3) return;
+  if (state.isBusy || state.isSequenceRunning) return;
+  state.lessonStage = idx;
+  renderLessonModeUI();
+  renderLessonWorkspace();
+  resetCube();
+  renderLessonWorkspace();
+  await scrambleCube(20);
+  renderLessonModeUI();
+  renderLessonWorkspace();
+}
+
+export function demoLessonStage() {
+  if (!state.lessonMode) return;
+  if (state.isBusy || state.isSequenceRunning) return;
+  const stage = CURRICULA.CFOP.stages[state.lessonStage];
+  if (state.autoRotate) setAutoRotate(false);
+  const moves = parseAlgorithmString(stage.formula);
+  const profile = SPEED_PROFILES[state.speedMode];
+  moves.forEach((m) => {
+    enqueueMove(
+      {
+        axis: m.axis,
+        layer: m.layer,
+        dir: m.dir,
+        quarters: m.quarters || 1,
+        duration: profile.solveTurnMs,
+        pauseAfter: profile.solvePauseMs,
+        source: 'solve'
+      },
+      true
+    );
+  });
 }
 
 export function stopLessonMode() {
@@ -149,11 +225,42 @@ export function stopLessonMode() {
   dom.btnFreeSolve.setAttribute('aria-pressed', 'false');
   dom.btnSmartSolve.querySelector('span').textContent = `Solve ${state.method}`;
   updateControlStates();
+
+  // Restore panels for normal use.
+  if (window.innerWidth > 860) {
+    if (dom.sidebarEl) dom.sidebarEl.classList.remove('is-collapsed');
+    if (dom.logsPanelEl) dom.logsPanelEl.classList.remove('is-hidden');
+    if (dom.btnToggleLogs) dom.btnToggleLogs.classList.add('is-active');
+  }
+  if (dom.lessonWorkspaceCardEl) dom.lessonWorkspaceCardEl.hidden = true;
+  setTimeout(handleResize, 60);
+
   renderLessonModeUI();
+  renderLessonWorkspace();
+}
+
+// Wire the floating lesson workspace controls.
+if (dom.lessonWsPrevBtn) {
+  dom.lessonWsPrevBtn.addEventListener('click', () => {
+    if (state.lessonStage > 0) goToLessonStage(state.lessonStage - 1);
+  });
+}
+if (dom.lessonWsNextBtn) {
+  dom.lessonWsNextBtn.addEventListener('click', () => {
+    if (state.lessonStage < 3) goToLessonStage(state.lessonStage + 1);
+  });
+}
+if (dom.lessonWsDemoBtn) {
+  dom.lessonWsDemoBtn.addEventListener('click', () => demoLessonStage());
+}
+if (dom.lessonWsExitBtn) {
+  dom.lessonWsExitBtn.addEventListener('click', () => stopLessonMode());
 }
 
 export async function tickLessonMode() {
-  if (!state.lessonMode || lessonTransitioning || state.isBusy || state.isSequenceRunning) return;
+  if (!state.lessonMode) return;
+  renderLessonWorkspace();
+  if (lessonTransitioning || state.isBusy || state.isSequenceRunning) return;
   const statuses = evaluateStageCompletion();
   const target = state.lessonStage;
   if (statuses[target]) {
@@ -167,7 +274,9 @@ export async function tickLessonMode() {
       lessonTransitioning = false;
     } else {
       stopLessonMode();
+      return;
     }
     renderLessonModeUI();
+    renderLessonWorkspace();
   }
 }

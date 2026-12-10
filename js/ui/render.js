@@ -23,7 +23,7 @@ export function updateControlStates() {
     dom.btnRestore.disabled = true;
   }
 
-  dom.notationStripEl.querySelectorAll('.notation-btn').forEach((b) => {
+  document.querySelectorAll('.notation-btn').forEach((b) => {
     b.disabled = state.isSequenceRunning;
   });
 

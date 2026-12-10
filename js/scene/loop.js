@@ -14,8 +14,8 @@ let lastFrameTime = performance.now();
 const CUBE_FIT_RADIUS = 2.6;
 
 export function handleResize() {
-  const width = Math.max(1, dom.canvasContainer.clientWidth);
-  const height = Math.max(1, dom.canvasContainer.clientHeight);
+  const width = Math.max(1, dom.canvasContainer.clientWidth || window.innerWidth || 320);
+  const height = Math.max(1, dom.canvasContainer.clientHeight || Math.round((window.innerHeight || 640) * 0.7) || 320);
   camera.aspect = width / height;
 
   // On narrow screens the cube must fit the width of the stage.

@@ -123,9 +123,6 @@
       <div class="nav-actions">
         <div class="puzzle-switcher" role="group" aria-label="Select puzzle">
           <button type="button" class="puzzle-pill active" data-puzzle="3x3">3×3</button>
-          <button type="button" class="puzzle-pill" data-puzzle="2x2" disabled>2×2</button>
-          <button type="button" class="puzzle-pill" data-puzzle="4x4" disabled>4×4</button>
-          <button type="button" class="puzzle-pill" data-puzzle="pyraminx" disabled>Pyraminx</button>
         </div>
 
         <div class="speed-selector" role="group" aria-label="Animation Speed">
@@ -185,7 +182,10 @@
       <aside class="sidebar" id="sidebar" aria-label="Academic Method Curriculum">
         <div>
           <div class="sidebar-header">
-            <div class="sidebar-eyebrow">Academic Curriculum</div>
+            <div class="sidebar-eyebrow">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+              Curriculum &amp; Algorithms
+            </div>
             <div class="sidebar-title">Solving Stages</div>
           </div>
 
@@ -204,8 +204,11 @@
         <!-- CFOP lessons for beginners: White Cross, F2L, Last Layer -->
         <div class="lessons-section" id="lessons-section">
           <div class="sidebar-header" style="padding: 8px 6px 6px; border-bottom: none; margin-bottom: 4px;">
-            <div class="sidebar-eyebrow">CFOP Lessons</div>
-            <div class="sidebar-title" style="font-size: 13px;">Learn & Practice</div>
+            <div class="sidebar-eyebrow">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+              Interactive Lessons
+            </div>
+            <div class="sidebar-title" style="font-size: 13px;">Learn &amp; Practice</div>
           </div>
 
           <!-- Guided lesson mode: practice one stage at a time -->
@@ -221,6 +224,10 @@
         </div>
 
         <div class="sidebar-footer">
+          <div class="sidebar-eyebrow" style="padding: 0 4px 4px;">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"></path><path d="M18 17V9"></path><path d="M13 17V5"></path><path d="M8 17v-3"></path></svg>
+            Solve Logs &amp; Stats
+          </div>
           <button type="button" class="sidebar-scramble-btn" id="btn-sidebar-scramble" title="Scramble Cube in Slow Motion">
             <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="16 3 21 3 21 8"></polyline>
@@ -275,6 +282,22 @@
         </div>
 
         <div id="canvas-container"></div>
+
+        <!-- Floating Lesson Workspace card (shown during guided lesson mode) -->
+        <div class="lesson-workspace-card" id="lesson-workspace-card" hidden aria-live="polite">
+          <div class="lesson-workspace-head">
+            <span class="lesson-workspace-title" id="lesson-workspace-title">Lesson</span>
+            <span class="lesson-workspace-progress" id="lesson-workspace-progress">1/4</span>
+          </div>
+          <div class="lesson-workspace-desc" id="lesson-workspace-desc"></div>
+          <div class="lesson-workspace-formula" id="lesson-workspace-formula"></div>
+          <div class="lesson-workspace-actions">
+            <button type="button" class="lesson-ws-btn" id="lesson-ws-prev" title="Previous stage">Prev</button>
+            <button type="button" class="lesson-ws-btn" id="lesson-ws-demo" title="Demo this stage on the cube">Demo</button>
+            <button type="button" class="lesson-ws-btn" id="lesson-ws-next" title="Next stage">Next</button>
+            <button type="button" class="lesson-ws-btn lesson-ws-exit" id="lesson-ws-exit" title="Exit lesson mode">Exit Lesson</button>
+          </div>
+        </div>
 
         <!-- Floating Bottom Controls Dock -->
         <div class="stage-controls-dock">
