@@ -3,6 +3,7 @@
  */
 import { cubies } from '../scene/cube.js';
 import { state } from './state.js';
+import { getCfopSolutionMoves } from './cfopSolver.js';
 
 export function isCubieSolved(c) {
   const init = c.userData.initialGrid;
@@ -55,6 +56,11 @@ export function evaluateStageCompletion() {
 }
 
 export function getOptimizedSolutionMoves() {
+  if (state.method === 'CFOP') {
+    const cfopMoves = getCfopSolutionMoves();
+    if (cfopMoves && cfopMoves.length) return cfopMoves;
+  }
+
   const stack = [];
   for (let i = 0; i < state.moveHistory.length; i++) {
     const m = state.moveHistory[i];
