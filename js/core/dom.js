@@ -14,6 +14,8 @@ export const dom = {
   navTimerChipEl: document.getElementById('nav-timer'),
   navTimerValueEl: document.getElementById('nav-timer-value'),
   btnSound: document.getElementById('btn-sound'),
+  btnTheme: document.getElementById('btn-theme'),
+  themeColorMeta: document.getElementById('theme-color-meta'),
   bestTimePillEl: document.getElementById('best-time-pill'),
 
   smartAiBadgeEl: document.getElementById('smart-ai-badge'),

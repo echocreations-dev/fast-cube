@@ -7,13 +7,26 @@
 
   <!-- PWA: installable app, works offline after the first visit -->
   <link rel="manifest" href="manifest.webmanifest" />
-  <meta name="theme-color" content="#edf2f8" />
+  <meta name="theme-color" id="theme-color-meta" content="#edf2f8" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Fast Cube" />
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+
+  <!-- Theme is applied before the first paint, so there is no white flash. -->
+  <script>
+    (function () {
+      var theme = 'light';
+      try {
+        var saved = JSON.parse(window.localStorage.getItem('fastcube.settings.v1') || '{}');
+        if (saved.theme === 'dark' || saved.theme === 'light') theme = saved.theme;
+        else if (window.matchMedia('(prefers-color-scheme: dark)').matches) theme = 'dark';
+      } catch (err) {}
+      document.documentElement.setAttribute('data-theme', theme);
+    })();
+  </script>
 
   <!-- Google Fonts: Inter & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -34,6 +47,7 @@
   <link rel="stylesheet" href="css/controls.css" />
   <link rel="stylesheet" href="css/trainer.css" />
   <link rel="stylesheet" href="css/responsive.css" />
+  <link rel="stylesheet" href="css/theme.css" />
 
   <!-- Three.js (r128) + OrbitControls with automatic CDN fallback -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"
@@ -90,6 +104,23 @@
           <span>Time</span>
           <strong id="nav-timer-value">0.00</strong>
         </div>
+
+        <button type="button" class="nav-icon-btn nav-icon-only" id="btn-theme" title="Switch to night mode" aria-label="Switch to night mode">
+          <svg class="btn-icon theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path>
+          </svg>
+          <svg class="btn-icon theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <line x1="12" y1="2" x2="12" y2="4"></line>
+            <line x1="12" y1="20" x2="12" y2="22"></line>
+            <line x1="4.2" y1="4.2" x2="5.6" y2="5.6"></line>
+            <line x1="18.4" y1="18.4" x2="19.8" y2="19.8"></line>
+            <line x1="2" y1="12" x2="4" y2="12"></line>
+            <line x1="20" y1="12" x2="22" y2="12"></line>
+            <line x1="4.2" y1="19.8" x2="5.6" y2="18.4"></line>
+            <line x1="18.4" y1="5.6" x2="19.8" y2="4.2"></line>
+          </svg>
+        </button>
 
         <button type="button" class="nav-icon-btn nav-icon-only" id="btn-sound" aria-pressed="true" title="Toggle sound">
           <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">

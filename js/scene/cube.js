@@ -41,16 +41,27 @@ function createRoundedStickerGeometry(size, radius) {
 }
 
 const coreGeo = new THREE.BoxGeometry(CUBIE_SIZE, CUBIE_SIZE, CUBIE_SIZE);
-const coreMat = new THREE.MeshStandardMaterial({ color: 0x1a2230, roughness: 0.42, metalness: 0.15 });
+const coreMat = new THREE.MeshStandardMaterial({ color: 0x0e1520, roughness: 0.5, metalness: 0.1 });
 const stickerGeo = createRoundedStickerGeometry(CUBIE_SIZE * 0.83, 0.11);
 
+// Vivid sticker colors: a small emissive term keeps each face readable
+// in shadow, so the cube never looks grey.
+const stickerMaterial = (color, emissive) =>
+  new THREE.MeshStandardMaterial({
+    color,
+    emissive,
+    emissiveIntensity: 0.28,
+    roughness: 0.38,
+    metalness: 0
+  });
+
 const stickerMaterials = {
-  F: new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.22, metalness: 0.05 }),
-  B: new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.22, metalness: 0.05 }),
-  U: new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.22, metalness: 0.05 }),
-  D: new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.2, metalness: 0.03 }),
-  R: new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.22, metalness: 0.05 }),
-  L: new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.22, metalness: 0.05 })
+  F: stickerMaterial(0x00c853, 0x006b2c),
+  B: stickerMaterial(0x1a5cf0, 0x0a2f8a),
+  U: stickerMaterial(0xffd400, 0x8a6d00),
+  D: stickerMaterial(0xffffff, 0x5c6672),
+  R: stickerMaterial(0xe8242a, 0x7a0b10),
+  L: stickerMaterial(0xff7a00, 0x8a3d00)
 };
 
 export function buildRubiksCube() {

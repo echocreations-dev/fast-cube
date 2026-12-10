@@ -98,6 +98,23 @@ function paintSoundButton() {
   dom.btnSound.title = state.sound ? 'Sound on' : 'Sound off';
 }
 
+/* Day / night theme */
+function applyTheme(theme) {
+  state.theme = theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', state.theme);
+  if (dom.themeColorMeta) {
+    dom.themeColorMeta.setAttribute('content', state.theme === 'dark' ? '#0a1220' : '#edf2f8');
+  }
+  dom.btnTheme.title = state.theme === 'dark' ? 'Switch to day mode' : 'Switch to night mode';
+  dom.btnTheme.setAttribute('aria-label', dom.btnTheme.title);
+  dom.btnTheme.setAttribute('aria-pressed', state.theme === 'dark' ? 'true' : 'false');
+}
+
+dom.btnTheme.addEventListener('click', () => {
+  applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+  saveSettings();
+});
+
 dom.btnSound.addEventListener('click', () => {
   state.sound = !state.sound;
   saveSettings();
@@ -276,6 +293,9 @@ function restoreSavedState() {
   if (saved.trainerSet) state.trainerSet = saved.trainerSet;
 
   if (saved.sound !== null) state.sound = saved.sound;
+
+  // The head script already picked a theme; keep the state in step with it.
+  applyTheme(document.documentElement.getAttribute('data-theme') || 'light');
 
   state.learnedCases = loadLearnedCases();
   state.completedLogs = loadLogs();

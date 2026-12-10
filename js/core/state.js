@@ -10,6 +10,7 @@ export const state = {
   sequenceMode: null,
   speedMode: 'slow',
   sound: true,
+  theme: 'light',
   timerRunning: false,
   lastSolveMs: 0,
   isNewBest: false,

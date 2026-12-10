@@ -37,6 +37,7 @@ export function loadSettings() {
     speedMode: ['slow', 'medium'].includes(saved.speedMode) ? saved.speedMode : null,
     autoRotate: typeof saved.autoRotate === 'boolean' ? saved.autoRotate : null,
     sound: typeof saved.sound === 'boolean' ? saved.sound : null,
+    theme: ['dark', 'light'].includes(saved.theme) ? saved.theme : null,
     trainerSet: saved.trainerSet === 'PLL' ? 'PLL' : saved.trainerSet === 'OLL' ? 'OLL' : null
   };
 }
@@ -47,6 +48,7 @@ export function saveSettings() {
     speedMode: state.speedMode,
     autoRotate: state.autoRotate,
     sound: state.sound,
+    theme: state.theme,
     trainerSet: state.trainerSet
   });
 }

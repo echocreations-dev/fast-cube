@@ -18,8 +18,10 @@ export const renderer = new THREE.WebGLRenderer({
 });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.outputEncoding = THREE.sRGBEncoding;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.08;
+// Linear tone mapping keeps the sticker colors saturated.
+// ACES filmic made every face look pale.
+renderer.toneMapping = THREE.LinearToneMapping;
+renderer.toneMappingExposure = 1.0;
 dom.canvasContainer.appendChild(renderer.domElement);
 
 export const controls = new THREE.OrbitControls(camera, renderer.domElement);
@@ -36,18 +38,19 @@ controls.maxAzimuthAngle = Infinity;
 controls.autoRotate = state.autoRotate;
 controls.autoRotateSpeed = 0.85;
 
-const hemiLight = new THREE.HemisphereLight(0xffffff, 0xcbd8ea, 0.92);
+// Light budget stays near 1.0 on the lit faces: more light washes colors out.
+const hemiLight = new THREE.HemisphereLight(0xffffff, 0x8fa6c4, 0.55);
 hemiLight.position.set(0, 10, 0);
 scene.add(hemiLight);
 
-const keyLight = new THREE.DirectionalLight(0xffffff, 0.85);
+const keyLight = new THREE.DirectionalLight(0xffffff, 0.52);
 keyLight.position.set(7, 11, 8);
 scene.add(keyLight);
 
-const fillLight = new THREE.DirectionalLight(0xdbeafe, 0.45);
+const fillLight = new THREE.DirectionalLight(0xdfeaff, 0.26);
 fillLight.position.set(-8, -4, -6);
 scene.add(fillLight);
 
-const rimLight = new THREE.DirectionalLight(0xf0f9ff, 0.38);
+const rimLight = new THREE.DirectionalLight(0xffffff, 0.18);
 rimLight.position.set(-4, 8, -9);
 scene.add(rimLight);
