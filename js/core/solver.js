@@ -56,12 +56,10 @@ export function evaluateStageCompletion() {
 }
 
 export function getOptimizedSolutionMoves() {
-  if (state.method === 'CFOP') {
-    const cfopMoves = getCfopSolutionMoves();
-    if (cfopMoves && cfopMoves.length) return cfopMoves;
-  }
-
-  // No reverse-scramble path: solving is academic CFOP only.
+  // Solving is academic CFOP for every method: CFOP is the one implemented
+  // solver and it works on any cube state, so LBL/Roux also solve via CFOP.
+  const cfopMoves = getCfopSolutionMoves();
+  if (cfopMoves && cfopMoves.length) return cfopMoves;
   return [];
 }
 

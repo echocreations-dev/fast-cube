@@ -72,6 +72,7 @@ document.querySelectorAll('.method-tab').forEach((tab) => {
     renderCfopLessons();
     renderSmartSuggestions();
     updateSolveLogsUI();
+    if (window.innerWidth <= 860) dom.sidebarEl.classList.add('is-collapsed');
   });
 });
 
@@ -186,6 +187,20 @@ dom.btnToggleLogs.addEventListener('click', () => {
     dom.sidebarEl.classList.add('is-collapsed');
   }
   setTimeout(handleResize, 60);
+});
+
+// On phones, tapping outside an open drawer closes it so the cube stays reachable.
+document.addEventListener('click', (e) => {
+  if (window.innerWidth > 860) return;
+  if (!dom.sidebarEl.classList.contains('is-collapsed') && !dom.sidebarEl.contains(e.target) && !dom.btnToggleSidebar.contains(e.target)) {
+    dom.sidebarEl.classList.add('is-collapsed');
+    setTimeout(handleResize, 60);
+  }
+  if (!dom.logsPanelEl.classList.contains('is-hidden') && !dom.logsPanelEl.contains(e.target) && !dom.btnToggleLogs.contains(e.target)) {
+    dom.logsPanelEl.classList.add('is-hidden');
+    dom.btnToggleLogs.classList.remove('is-active');
+    setTimeout(handleResize, 60);
+  }
 });
 
 /* ---------------------------------------------------------------------------

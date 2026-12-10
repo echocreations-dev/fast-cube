@@ -161,7 +161,7 @@ export function renderSmartSuggestions() {
     return;
   }
 
-  if (solved || count === 0) {
+  if (solved) {
     dom.smartGoalTextEl.textContent = `${curriculum.name} Complete!`;
     dom.btnSmartSolve.disabled = true;
     update3DGuideHalo(null);
@@ -169,6 +169,19 @@ export function renderSmartSuggestions() {
       <div class="smart-solved-banner">
         <span>All ${curriculum.stages.length} stages solved · Logged</span>
         <span class="smart-solved-sub">Tap Scramble for a WCA 20-move test</span>
+      </div>
+    `;
+    return;
+  }
+
+  if (count === 0) {
+    dom.smartGoalTextEl.textContent = 'No solution available';
+    dom.btnSmartSolve.disabled = true;
+    update3DGuideHalo(null);
+    dom.smartStepsRowEl.innerHTML = `
+      <div class="smart-solved-banner">
+        <span>Solve is not available for this cube state</span>
+        <span class="smart-solved-sub">Scramble again or undo the slice moves</span>
       </div>
     `;
     return;
