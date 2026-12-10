@@ -7,7 +7,7 @@ export const OLL_CASES = [
   { id: 'OLL-27', num: 27, name: 'Sune', shape: 'Cross · Corners', alg: "R U R' U R U2 R'" },
   { id: 'OLL-26', num: 26, name: 'Anti-Sune', shape: 'Cross · Corners', alg: "R U2 R' U' R U' R'" },
   { id: 'OLL-21', num: 21, name: 'H (Double Sune)', shape: 'Cross · Corners', alg: "R U R' U R U' R' U R U2 R'" },
-  { id: 'OLL-22', num: 22, name: 'Pi', shape: 'Cross · Corners', alg: "R U2 R2 U' R2 U' R2 U2 R" },
+  { id: 'OLL-22', num: 22, name: 'Pi', shape: 'Cross · Corners', alg: "R U2 R2' U' R2 U' R2' U2 R" },
   { id: 'OLL-23', num: 23, name: 'U (Headlights)', shape: 'Cross · Corners', alg: "R2 D R' U2 R D' R' U2 R'" },
   { id: 'OLL-24', num: 24, name: 'T (Chameleon)', shape: 'Cross · Corners', alg: "r U R' U' r' F R F'" },
   { id: 'OLL-25', num: 25, name: 'L (Bowtie)', shape: 'Cross · Corners', alg: "F' r U R' U' r' F R" },
@@ -39,6 +39,7 @@ export const OLL_CASES = [
 export const PLL_CASES = [
   { id: 'PLL-Aa', num: 'Aa', name: 'A (a) Perm', shape: 'Corners', alg: "R' F R' B2 R F' R' B2 R2" },
   { id: 'PLL-Ab', num: 'Ab', name: 'A (b) Perm', shape: 'Corners', alg: "R B' R F2 R' B R F2 R2" },
+  { id: 'PLL-E', num: 'E', name: 'E Perm', shape: 'Corners', alg: "R' U' R' D' R U' R' D R U R' D' R U R' D R2" },
   { id: 'PLL-T', num: 'T', name: 'T Perm', shape: 'Corners + Edges', alg: "R U R' U' R' F R2 U' R' U' R U R' F'" },
   { id: 'PLL-F', num: 'F', name: 'F Perm', shape: 'Corners + Edges', alg: "R' U' F' R U R' U' R' F R2 U' R' U' R U R' U R" },
   { id: 'PLL-Ja', num: 'Ja', name: 'J (a) Perm', shape: 'Corners + Edges', alg: "R' U L' U2 R U' R' U2 R L" },

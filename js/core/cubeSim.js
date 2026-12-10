@@ -154,10 +154,30 @@ export function topPattern(cubies) {
   return cells;
 }
 
-export function thumbnailSvg(cells, size = 64) {
+function isYellow(color) {
+  if (!color) return false;
+  return String(color).toLowerCase() === '#facc15' || String(color).toLowerCase() === 'yellow' || color === COLOR.U;
+}
+
+function layoutFor(size) {
   const cell = Math.floor((size - 4) / 3);
   const gap = 2;
   const origin = 2;
+  return { cell, gap, origin };
+}
+
+function cellCenter(r, c, size, L) {
+  return {
+    x: L.origin + c * (L.cell + L.gap) + L.cell / 2,
+    y: L.origin + r * (L.cell + L.gap) + L.cell / 2
+  };
+}
+
+function ollThumbnailSvg(cells, size = 64) {
+  const L = layoutFor(size);
+  const cell = L.cell;
+  const gap = L.gap;
+  const origin = L.origin;
   let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">`;
   svg += `<rect width="${size}" height="${size}" rx="6" fill="#eaf1f8"/>`;
   for (let r = 0; r < 3; r++) {
@@ -166,9 +186,72 @@ export function thumbnailSvg(cells, size = 64) {
       const cellData = cells[idx];
       const x = origin + c * (cell + gap);
       const y = origin + r * (cell + gap);
-      const topColor = (cellData && cellData.top) || '#94a3b8';
+      const topColor = (cellData && isYellow(cellData.top)) ? '#FACC15' : '#334155';
       svg += `<rect x="${x}" y="${y}" width="${cell}" height="${cell}" rx="3" fill="${topColor}" stroke="rgba(15,23,42,0.18)" stroke-width="0.5"/>`;
-      // side bars
+      if (cellData && cellData.sides) {
+        cellData.sides.forEach((s) => {
+          if (!isYellow(s.color)) return;
+          const bar = 4;
+          if (s.dir === 'x+') {
+            svg += `<rect x="${x + cell - bar}" y="${y + 2}" width="${bar}" height="${cell - 4}" rx="1.5" fill="#FACC15"/>`;
+          } else if (s.dir === 'x-') {
+            svg += `<rect x="${x}" y="${y + 2}" width="${bar}" height="${cell - 4}" rx="1.5" fill="#FACC15"/>`;
+          } else if (s.dir === 'z+') {
+            svg += `<rect x="${x + 2}" y="${y + cell - bar}" width="${cell - 4}" height="${bar}" rx="1.5" fill="#FACC15"/>`;
+          } else if (s.dir === 'z-') {
+            svg += `<rect x="${x + 2}" y="${y}" width="${cell - 4}" height="${bar}" rx="1.5" fill="#FACC15"/>`;
+          }
+        });
+      }
+    }
+  }
+  svg += `</svg>`;
+  return svg;
+}
+
+export function thumbnailSvg(cells, size = 64) {
+  return ollThumbnailSvg(cells, size);
+}
+
+function gridPos(x, z) {
+  return [1 - z, x + 1]; // [row, col]
+}
+
+function pllArrows(cubies) {
+  const solved = createSolvedCube();
+  const homeBySig = new Map();
+  solved.forEach((c) => {
+    if (c.pos[1] !== 1) return;
+    const sig = Object.values(c.stickers).filter(Boolean).sort().join('|');
+    homeBySig.set(sig, c.pos.slice());
+  });
+  const arrows = [];
+  cubies.forEach((c) => {
+    if (c.pos[1] !== 1) return;
+    const sig = Object.values(c.stickers).filter(Boolean).sort().join('|');
+    const home = homeBySig.get(sig);
+    if (!home) return;
+    if (home[0] === c.pos[0] && home[2] === c.pos[2]) return;
+    arrows.push({ from: gridPos(c.pos[0], c.pos[2]), to: gridPos(home[0], home[2]) });
+  });
+  return arrows;
+}
+
+function pllThumbnailSvg(cells, arrows, size = 64) {
+  const L = layoutFor(size);
+  const cell = L.cell;
+  const gap = L.gap;
+  const origin = L.origin;
+  let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">`;
+  svg += `<defs><marker id="pll-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0f172a"/></marker></defs>`;
+  svg += `<rect width="${size}" height="${size}" rx="6" fill="#eaf1f8"/>`;
+  for (let r = 0; r < 3; r++) {
+    for (let c = 0; c < 3; c++) {
+      const idx = r * 3 + c;
+      const cellData = cells[idx];
+      const x = origin + c * (cell + gap);
+      const y = origin + r * (cell + gap);
+      svg += `<rect x="${x}" y="${y}" width="${cell}" height="${cell}" rx="3" fill="#FACC15" stroke="rgba(15,23,42,0.18)" stroke-width="0.5"/>`;
       if (cellData && cellData.sides) {
         cellData.sides.forEach((s) => {
           const bar = 4;
@@ -185,6 +268,12 @@ export function thumbnailSvg(cells, size = 64) {
       }
     }
   }
+  // arrows
+  arrows.forEach((a) => {
+    const from = cellCenter(a.from[0], a.from[1], size, L);
+    const to = cellCenter(a.to[0], a.to[1], size, L);
+    svg += `<line x1="${from.x}" y1="${from.y}" x2="${to.x}" y2="${to.y}" stroke="#0f172a" stroke-width="1.8" marker-end="url(#pll-arrow)"/>`;
+  });
   svg += `</svg>`;
   return svg;
 }
@@ -195,5 +284,9 @@ export function caseThumbnailSvg(item, parseFn, size = 64) {
   const cubies = createSolvedCube();
   applyAlgorithm(cubies, inv);
   const cells = topPattern(cubies);
-  return thumbnailSvg(cells, size);
+  if (item.id && String(item.id).startsWith('PLL')) {
+    const arrows = pllArrows(cubies);
+    return pllThumbnailSvg(cells, arrows, size);
+  }
+  return ollThumbnailSvg(cells, size);
 }
