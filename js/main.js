@@ -9,11 +9,12 @@ import {
   loadLogs,
   saveLogs,
   saveSettings,
-  loadLearnedCases
+  loadLearnedCases,
+  loadLessonProgress
 } from './core/storage.js';
 import { setRotatingStatus, updateControlStates } from './ui/render.js';
 import { renderCurriculumSidebar } from './ui/sidebar.js';
-import { renderCfopLessons } from './ui/lessons.js';
+import { renderCfopLessons, renderLessonModeUI, startLessonMode, stopLessonMode, tickLessonMode } from './ui/lessons.js';
 import { renderSmartSuggestions } from './ui/hud.js';
 import { renderAlgorithmLibrary } from './ui/algorithms.js';
 import { renderTrainer, setTrainerSet } from './ui/trainer.js';
@@ -41,6 +42,7 @@ on('progress', () => {
   renderCurriculumSidebar();
   renderSmartSuggestions();
   updateSolveLogsUI();
+  tickLessonMode();
 });
 
 /* ---------------------------------------------------------------------------
@@ -138,6 +140,11 @@ function setFreeSolve(enabled) {
 }
 
 dom.btnFreeSolve.addEventListener('click', () => setFreeSolve(!state.freeSolve));
+
+dom.btnLessonToggle.addEventListener('click', () => {
+  if (state.lessonMode) stopLessonMode();
+  else startLessonMode();
+});
 
 dom.btnSound.addEventListener('click', () => {
   state.sound = !state.sound;
@@ -325,6 +332,7 @@ function restoreSavedState() {
   applyTheme(document.documentElement.getAttribute('data-theme') || 'light');
 
   state.learnedCases = loadLearnedCases();
+  state.lessonProgress = loadLessonProgress();
   state.completedLogs = loadLogs();
 
   if (saved.autoRotate !== null) state.autoRotate = saved.autoRotate;
@@ -363,6 +371,7 @@ function initAcademicStudio() {
 
   renderCurriculumSidebar();
   renderCfopLessons();
+  renderLessonModeUI();
   renderAlgorithmLibrary();
   renderTrainer();
   paintBestTime();

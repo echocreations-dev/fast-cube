@@ -1,5 +1,5 @@
 /**
- * Reads the real cube state: stage detection and the reverse-path solution.
+ * Reads the real cube state: stage detection and the academic CFOP solution.
  */
 import { cubies } from '../scene/cube.js';
 import { state } from './state.js';
@@ -61,41 +61,7 @@ export function getOptimizedSolutionMoves() {
     if (cfopMoves && cfopMoves.length) return cfopMoves;
   }
 
-  const stack = [];
-  for (let i = 0; i < state.moveHistory.length; i++) {
-    const m = state.moveHistory[i];
-    const step = { axis: m.axis, layer: m.layer, quarters: m.dir };
-
-    let merged = false;
-    for (let j = stack.length - 1; j >= 0; j--) {
-      if (stack[j].axis !== step.axis) break;
-      if (stack[j].layer === step.layer) {
-        let sum = (stack[j].quarters + step.quarters) % 4;
-        if (sum === 3) sum = -1;
-        if (sum === -3) sum = 1;
-        if (sum === 2 || sum === -2) sum = 2;
-
-        if (sum === 0) {
-          stack.splice(j, 1);
-        } else {
-          stack[j].quarters = sum;
-        }
-        merged = true;
-        break;
-      }
-    }
-    if (!merged) stack.push(step);
-  }
-
-  const solution = [];
-  for (let i = stack.length - 1; i >= 0; i--) {
-    const s = stack[i];
-    if (s.quarters === 2) {
-      // Merge two identical consecutive quarter-turns into a single 180° move (e.g., U2, R2)
-      solution.push({ axis: s.axis, layer: s.layer, dir: 1, quarters: 2 });
-    } else {
-      solution.push({ axis: s.axis, layer: s.layer, dir: -s.quarters, quarters: 1 });
-    }
-  }
-  return solution;
+  // No reverse-scramble path: solving is academic CFOP only.
+  return [];
 }
+

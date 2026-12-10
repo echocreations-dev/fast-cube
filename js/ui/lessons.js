@@ -1,13 +1,21 @@
 /**
  * Left column: CFOP lessons for beginners (White Cross, F2L, Last Layer).
+ * Includes a guided Lesson Mode that practices one stage at a time.
  */
 import { state } from '../core/state.js';
 import { dom } from '../core/dom.js';
 import { CFOP_LESSONS } from '../config/lessons.js';
+import { CURRICULA } from '../config/curricula.js';
 import { SPEED_PROFILES } from '../config/speed.js';
 import { parseAlgorithmString } from '../core/notation.js';
 import { enqueueMove } from '../core/turns.js';
 import { setAutoRotate } from './autorotate.js';
+import { updateControlStates } from './render.js';
+import { evaluateStageCompletion } from '../core/solver.js';
+import { resetCube, scrambleCube } from '../actions/actions.js';
+import { saveSettings, saveLessonProgress } from '../core/storage.js';
+
+let lessonTransitioning = false;
 
 export function renderCfopLessons() {
   if (!dom.lessonListEl) return;
@@ -76,4 +84,90 @@ export function renderCfopLessons() {
 
     dom.lessonListEl.appendChild(card);
   });
+}
+
+export function renderLessonModeUI() {
+  if (!dom.lessonModeStatusEl || !dom.btnLessonToggle) return;
+  if (state.lessonMode) {
+    const stage = CURRICULA.CFOP.stages[state.lessonStage];
+    dom.lessonModeStatusEl.textContent = `Lesson ${state.lessonStage + 1}/4: ${stage.code}`;
+    dom.btnLessonToggle.textContent = 'Stop';
+  } else {
+    dom.lessonModeStatusEl.textContent = 'Lesson mode off';
+    dom.btnLessonToggle.textContent = 'Start';
+  }
+  if (dom.lessonProgressEl) {
+    dom.lessonProgressEl.innerHTML = '';
+    CURRICULA.CFOP.stages.forEach((st, idx) => {
+      const dot = document.createElement('span');
+      dot.className =
+        'lesson-progress-dot' +
+        (state.lessonProgress[idx]
+          ? ' is-done'
+          : idx === state.lessonStage && state.lessonMode
+          ? ' is-current'
+          : '');
+      dot.textContent = state.lessonProgress[idx] ? '\u2713' : String(idx + 1);
+      dot.title = st.code;
+      dom.lessonProgressEl.appendChild(dot);
+    });
+  }
+}
+
+export async function startLessonMode() {
+  state.method = 'CFOP';
+  document.querySelectorAll('.method-tab').forEach((t) => {
+    const active = t.dataset.method === 'CFOP';
+    t.classList.toggle('active', active);
+    t.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+
+  let first = state.lessonProgress.findIndex((p) => !p);
+  if (first === -1) first = 0;
+  state.lessonStage = first;
+
+  resetCube();
+  await scrambleCube(20);
+
+  state.lessonMode = true;
+  state.freeSolve = true;
+  saveSettings();
+  dom.btnFreeSolve.classList.add('toggle-active');
+  dom.btnFreeSolve.setAttribute('aria-pressed', 'true');
+  dom.btnSmartSolve.querySelector('span').textContent = 'Assistant off';
+  updateControlStates();
+
+  renderLessonModeUI();
+  renderCfopLessons();
+}
+
+export function stopLessonMode() {
+  state.lessonMode = false;
+  state.freeSolve = false;
+  saveSettings();
+  dom.btnFreeSolve.classList.remove('toggle-active');
+  dom.btnFreeSolve.setAttribute('aria-pressed', 'false');
+  dom.btnSmartSolve.querySelector('span').textContent = `Solve ${state.method}`;
+  updateControlStates();
+  renderLessonModeUI();
+}
+
+export async function tickLessonMode() {
+  if (!state.lessonMode || lessonTransitioning || state.isBusy || state.isSequenceRunning) return;
+  const statuses = evaluateStageCompletion();
+  const target = state.lessonStage;
+  if (statuses[target]) {
+    state.lessonProgress[target] = true;
+    saveLessonProgress();
+    if (target < 3) {
+      lessonTransitioning = true;
+      state.lessonStage = target + 1;
+      resetCube();
+      await scrambleCube(20);
+      lessonTransitioning = false;
+    } else {
+      stopLessonMode();
+    }
+    renderLessonModeUI();
+  }
 }

@@ -7,6 +7,7 @@ import { state } from './state.js';
 const SETTINGS_KEY = 'fastcube.settings.v1';
 const LOGS_KEY = 'fastcube.logs.v1';
 const LEARNED_KEY = 'fastcube.learned.v1';
+const LESSON_KEY = 'fastcube.lessons.v2';
 const BEST_KEY = 'fastcube.best.v1';
 const LOG_LIMIT = 50;
 
@@ -63,6 +64,18 @@ export function loadLearnedCases() {
 
 export function saveLearnedCases() {
   writeJSON(LEARNED_KEY, state.learnedCases);
+}
+
+export function loadLessonProgress() {
+  const saved = readJSON(LESSON_KEY, [false, false, false, false]);
+  if (!Array.isArray(saved)) return [false, false, false, false];
+  const out = [false, false, false, false];
+  for (let i = 0; i < 4; i++) out[i] = saved[i] === true;
+  return out;
+}
+
+export function saveLessonProgress() {
+  writeJSON(LESSON_KEY, state.lessonProgress);
 }
 
 export function loadBestTime() {
