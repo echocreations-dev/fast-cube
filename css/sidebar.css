@@ -6,7 +6,8 @@
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-start;
+  gap: 10px;
   background: var(--glass-surface);
   backdrop-filter: blur(26px) saturate(165%);
   -webkit-backdrop-filter: blur(26px) saturate(165%);
@@ -19,7 +20,33 @@
     padding 0.3s cubic-bezier(0.22, 1, 0.36, 1),
     opacity 0.25s ease;
   z-index: 15;
-  overflow: hidden;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 168, 192, 0.45) transparent;
+}
+
+.sidebar-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sidebar-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sidebar-group + .sidebar-group {
+  border-top: 1px solid var(--glass-border-subtle);
+  padding-top: 10px;
+}
+
+.sidebar-group-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .sidebar-header {
@@ -81,9 +108,8 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  flex: 1;
-  overflow-y: auto;
-  scrollbar-width: none;
+  flex: none;
+  overflow: visible;
 }
 
 .phase-list::-webkit-scrollbar {
@@ -308,18 +334,19 @@
    CFOP LESSONS (left sidebar, beginner learn & practice)
    ========================================================================== */
 .lessons-section {
-  margin-top: 6px;
-  padding-top: 6px;
-  border-top: 1px solid var(--glass-border-subtle);
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
   display: flex;
   flex-direction: column;
   gap: 4px;
-  max-height: 230px;
-  overflow: hidden;
+  max-height: none;
+  overflow: visible;
 }
 
 .lesson-list {
-  flex: 1;
+  flex: none;
+  max-height: 260px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
