@@ -16,6 +16,37 @@
   pointer-events: none;
 }
 
+.dock-toggle {
+  pointer-events: auto;
+  height: 26px;
+  padding: 0 12px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(15, 23, 42, 0.85);
+  backdrop-filter: blur(20px) saturate(170%);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  color: #94A3B8;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.dock-toggle:hover {
+  color: #F8FAFC;
+}
+
+.stage-controls-dock.collapsed .notation-tabs,
+.stage-controls-dock.collapsed .notation-panel,
+.stage-controls-dock.collapsed .capsule-bar {
+  display: none;
+}
+
+.stage-controls-dock.collapsed .dock-toggle {
+  color: #F8FAFC;
+}
+
 /* Segmented notation tabs */
 .notation-tabs {
   pointer-events: auto;

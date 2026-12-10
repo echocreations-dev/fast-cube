@@ -302,6 +302,23 @@ if (stageDockEl) {
   });
 }
 
+const dockToggleBtn = document.getElementById('dock-toggle');
+if (dockToggleBtn && stageDockEl) {
+  const applyDockState = (collapsed) => {
+    stageDockEl.classList.toggle('collapsed', collapsed);
+    dockToggleBtn.setAttribute('aria-expanded', String(!collapsed));
+    dockToggleBtn.textContent = collapsed ? 'Show controls ▴' : 'Hide controls ▾';
+    try { localStorage.setItem('fastcube-dock-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+    setTimeout(() => handleResize(), 60);
+  };
+  let initialCollapsed = false;
+  try { initialCollapsed = localStorage.getItem('fastcube-dock-collapsed') === '1'; } catch (e) {}
+  applyDockState(initialCollapsed);
+  dockToggleBtn.addEventListener('click', () => {
+    applyDockState(!stageDockEl.classList.contains('collapsed'));
+  });
+}
+
 /* ---------------------------------------------------------------------------
  * Keyboard shortcuts
  * ------------------------------------------------------------------------- */
