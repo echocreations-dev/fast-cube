@@ -30,6 +30,7 @@ import {
 import { getOptimizedSolutionMoves } from './core/solver.js';
 import { initPointerControls } from './interaction/pointer.js';
 import { handleResize, startRenderLoop, watchResize } from './scene/loop.js';
+import { initPWA } from './core/pwa.js';
 
 /* ---------------------------------------------------------------------------
  * Engine events -> UI
@@ -70,20 +71,20 @@ document.querySelectorAll('.method-tab').forEach((tab) => {
   });
 });
 
-document.querySelectorAll('.right-tab-btn').forEach((tab) => {
-  tab.addEventListener('click', () => {
-    document.querySelectorAll('.right-tab-btn').forEach((t) => {
-      t.classList.remove('active');
-      t.setAttribute('aria-selected', 'false');
-    });
-    tab.classList.add('active');
-    tab.setAttribute('aria-selected', 'true');
-    const target = tab.dataset.rightTab;
-    document.getElementById('view-algorithms').classList.toggle('active', target === 'algorithms');
-    document.getElementById('view-trainer').classList.toggle('active', target === 'trainer');
-    document.getElementById('view-logs').classList.toggle('active', target === 'logs');
-    if (target === 'trainer') renderTrainer();
+function selectRightTab(target) {
+  document.querySelectorAll('.right-tab-btn').forEach((t) => {
+    const active = t.dataset.rightTab === target;
+    t.classList.toggle('active', active);
+    t.setAttribute('aria-selected', active ? 'true' : 'false');
   });
+  document.getElementById('view-algorithms').classList.toggle('active', target === 'algorithms');
+  document.getElementById('view-trainer').classList.toggle('active', target === 'trainer');
+  document.getElementById('view-logs').classList.toggle('active', target === 'logs');
+  if (target === 'trainer') renderTrainer();
+}
+
+document.querySelectorAll('.right-tab-btn').forEach((tab) => {
+  tab.addEventListener('click', () => selectRightTab(tab.dataset.rightTab));
 });
 
 /* OLL / PLL trainer set switcher */
@@ -304,8 +305,24 @@ function restoreSavedState() {
 }
 
 /* ---------------------------------------------------------------------------
- * Initialization
+ * App shortcuts: shortcuts in the manifest open ./index.html?panel=trainer.
  * ------------------------------------------------------------------------- */
+function applyLaunchParams() {
+  const params = new URLSearchParams(window.location.search);
+  const panel = params.get('panel');
+  if (panel !== 'trainer' && panel !== 'logs' && panel !== 'algorithms') return;
+
+  selectRightTab(panel);
+  if (window.innerWidth <= 860 && panel !== 'algorithms') {
+    dom.logsPanelEl.classList.remove('is-hidden');
+    dom.btnToggleLogs.classList.add('is-active');
+    dom.sidebarEl.classList.add('is-collapsed');
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Initialization
+ * --------------------------------------------------------------------------- */
 function initAcademicStudio() {
   restoreSavedState();
   setAutoRotate(state.autoRotate);
@@ -315,6 +332,8 @@ function initAcademicStudio() {
     dom.logsPanelEl.classList.add('is-hidden');
     dom.btnToggleLogs.classList.remove('is-active');
   }
+
+  applyLaunchParams();
 
   renderCurriculumSidebar();
   renderAlgorithmLibrary();
@@ -343,11 +362,7 @@ if (document.readyState === 'complete') {
 }
 
 /* ---------------------------------------------------------------------------
- * PWA: the service worker makes the app work offline after the first visit.
- * Registered right away so a late load event cannot skip it.
+ * PWA: service worker, install card, offline and update notices.
+ * Started right away so a late load event cannot skip it.
  * ------------------------------------------------------------------------- */
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js').catch(() => {
-    /* Offline support is optional; the app keeps working without it. */
-  });
-}
+initPWA();

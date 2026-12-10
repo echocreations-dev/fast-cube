@@ -51,6 +51,16 @@ export const dom = {
   logsEmptyStateEl: document.getElementById('logs-empty-state'),
   copyToastEl: document.getElementById('copy-toast'),
 
+  pwaInstallCard: document.getElementById('pwa-install-card'),
+  pwaInstallBtn: document.getElementById('pwa-install-btn'),
+  pwaInstallStepsBtn: document.getElementById('pwa-install-steps-btn'),
+  pwaInstallCloseBtn: document.getElementById('pwa-install-close'),
+  pwaInstallSubEl: document.getElementById('pwa-install-sub'),
+  pwaStepsEl: document.getElementById('pwa-steps'),
+  pwaOfflineBar: document.getElementById('pwa-offline-bar'),
+  pwaUpdateBar: document.getElementById('pwa-update-bar'),
+  pwaUpdateBtn: document.getElementById('pwa-update-btn'),
+
   trainerListEl: document.getElementById('trainer-list'),
   trainerProgressTextEl: document.getElementById('trainer-progress-text'),
   trainerProgressBarEl: document.getElementById('trainer-progress-bar'),

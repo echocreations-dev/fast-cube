@@ -2,7 +2,7 @@
  * Service worker for offline use.
  * Network first, cache as fallback, so a new deploy shows up at once when online.
  */
-const CACHE_VERSION = 'fastcube-v3';
+const CACHE_VERSION = 'fastcube-v4';
 
 const APP_SHELL = [
   './',
@@ -13,6 +13,8 @@ const APP_SHELL = [
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
   './icons/apple-touch-icon-180.png',
+  './screenshots/home-wide.png',
+  './screenshots/trainer-narrow.png',
   './css/tokens.css',
   './css/layout.css',
   './css/navbar.css',
@@ -23,6 +25,7 @@ const APP_SHELL = [
   './css/controls.css',
   './css/trainer.css',
   './css/responsive.css',
+  './css/pwa.css',
   './css/theme.css',
   './js/main.js',
   './js/core/bus.js',
@@ -34,6 +37,7 @@ const APP_SHELL = [
   './js/core/turns.js',
   './js/core/timer.js',
   './js/core/sound.js',
+  './js/core/pwa.js',
   './js/actions/actions.js',
   './js/config/algorithms.js',
   './js/config/curricula.js',

@@ -48,6 +48,7 @@
   <link rel="stylesheet" href="css/controls.css" />
   <link rel="stylesheet" href="css/trainer.css" />
   <link rel="stylesheet" href="css/responsive.css" />
+  <link rel="stylesheet" href="css/pwa.css" />
   <link rel="stylesheet" href="css/theme.css" />
 
   <!-- Three.js (r128) + OrbitControls with automatic CDN fallback -->
@@ -65,6 +66,35 @@
   <div class="gallery-grid-overlay" aria-hidden="true"></div>
 
   <div class="copy-toast" id="copy-toast">Copied training log to clipboard</div>
+
+  <!-- PWA: install card, offline notice and app update notice -->
+  <div class="pwa-stack" id="pwa-stack">
+    <div class="pwa-update" id="pwa-update-bar" role="status" hidden>
+      <span>New version ready</span>
+      <button type="button" id="pwa-update-btn" title="Reload to use the new version">Reload</button>
+    </div>
+
+    <div class="pwa-offline" id="pwa-offline-bar" role="status" hidden>
+      <span class="pwa-offline-dot" aria-hidden="true"></span>
+      <span>Offline — the app keeps working</span>
+    </div>
+
+    <div class="pwa-card" id="pwa-install-card" hidden>
+      <div class="pwa-card-row">
+        <div class="pwa-icon" aria-hidden="true">
+          <img src="icons/icon-192.png" alt="" width="34" height="34" />
+        </div>
+        <div class="pwa-text">
+          <strong>Install Fast Cube</strong>
+          <span id="pwa-install-sub">Add the app to your home screen. It works offline.</span>
+        </div>
+        <button type="button" class="pwa-install-btn" id="pwa-install-btn">Install</button>
+        <button type="button" class="pwa-steps-btn" id="pwa-install-steps-btn" hidden>Show steps</button>
+        <button type="button" class="pwa-close-btn" id="pwa-install-close" title="Close" aria-label="Close install card">✕</button>
+      </div>
+      <ol class="pwa-steps" id="pwa-steps" hidden></ol>
+    </div>
+  </div>
 
   <div class="viewport-frame">
     <!-- Top Frosted-Glass Navbar -->
