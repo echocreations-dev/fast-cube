@@ -1,18 +1,76 @@
 /* ==========================================================================
-   RESPONSIVE BREAKPOINTS
+   RESPONSIVE LAYOUT
+   One set of breakpoints for the navbar, the sidebar, the bottom dock and
+   the HUD. Each part grows on large screens and shrinks on small ones.
    ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Compact laptops (1121px - 1366px)
+   -------------------------------------------------------------------------- */
+@media (max-width: 1366px) and (min-width: 1121px) {
+  .sidebar {
+    width: 232px;
+  }
+
+  .logs-panel {
+    width: 300px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   2. Tablets and narrow laptops (<= 1120px)
+   The stage gets narrow here, so the bottom bar must not overflow.
+   -------------------------------------------------------------------------- */
 @media (max-width: 1120px) {
   .nav-subtitle {
     display: none;
   }
+
   .sidebar {
     width: 215px;
   }
+
   .logs-panel {
-    width: 285px;
+    width: 280px;
+  }
+
+  .stage-controls-dock,
+  .smart-solver-hud {
+    max-width: 100%;
+    width: calc(100% - 16px);
+  }
+
+  .capsule-bar {
+    justify-content: space-between;
+    gap: 2px;
+    padding: 4px;
+  }
+
+  .capsule-btn {
+    min-width: 0;
+    gap: 5px;
+    padding: 0 9px;
+    font-size: 11.5px;
+  }
+
+  .capsule-divider {
+    display: none;
+  }
+
+  /* Narrow stage: wrap the moves instead of hiding them in a side scroll. */
+  .notation-strip {
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 4px;
+    border-radius: 18px;
+    overflow-x: visible;
   }
 }
 
+/* --------------------------------------------------------------------------
+   3. Phones and small tablets in portrait (<= 860px)
+   Sidebar and logs become drawers. Every move button stays reachable.
+   -------------------------------------------------------------------------- */
 @media (max-width: 860px) {
   .viewport-frame {
     padding: calc(8px + env(safe-area-inset-top)) 8px calc(10px + env(safe-area-inset-bottom));
@@ -36,12 +94,13 @@
     gap: 8px;
   }
 
+  /* Both drawers fill the workspace and scroll inside. */
   .sidebar {
     position: absolute;
     top: 0;
     left: 0;
     bottom: 0;
-    width: min(260px, 78vw);
+    width: min(270px, 82vw);
     background: rgba(255, 255, 255, 0.94);
     z-index: 35;
     box-shadow: 12px 0 36px rgba(24, 34, 50, 0.18);
@@ -51,12 +110,20 @@
     display: none;
   }
 
+  .sidebar .phase-list {
+    min-height: 0;
+  }
+
+  .sidebar .sidebar-footer {
+    flex-shrink: 0;
+  }
+
   .logs-panel {
     position: absolute;
     top: 0;
     right: 0;
     bottom: 0;
-    width: min(315px, 86vw);
+    width: min(320px, 88vw);
     background: rgba(255, 255, 255, 0.94);
     z-index: 35;
     box-shadow: -12px 0 36px rgba(24, 34, 50, 0.18);
@@ -78,21 +145,38 @@
     bottom: 10px;
     width: calc(100% - 14px);
     gap: 6px;
+    max-width: 100%;
+  }
+
+  /* Two short rows instead of one hidden scroll row: every move is visible. */
+  .notation-strip {
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 4px;
+    padding: 5px 6px;
+    border-radius: 18px;
+    overflow-x: visible;
+  }
+
+  .notation-btn {
+    flex: 0 0 auto;
+    height: 26px;
+    min-width: 30px;
   }
 
   .capsule-bar {
-    padding: 4px;
-    gap: 2px;
     width: 100%;
     justify-content: space-between;
+    gap: 2px;
+    padding: 4px;
   }
 
   .capsule-btn {
+    flex: 1;
     height: 34px;
     padding: 0 7px;
     font-size: 11px;
     gap: 4px;
-    flex: 1;
   }
 
   .capsule-divider {
@@ -100,33 +184,84 @@
   }
 }
 
+/* --------------------------------------------------------------------------
+   4. Narrow phones (<= 480px)
+   -------------------------------------------------------------------------- */
 @media (max-width: 480px) {
   .speed-selector {
     display: none;
   }
+
+  .nav-actions {
+    gap: 5px;
+  }
+
+  .nav-chip,
+  .nav-status-pill {
+    padding: 0 8px;
+  }
+
   .capsule-btn span {
     font-size: 10px;
   }
+
+  /* Keep every step chip visible instead of clipping the last one. */
+  .smart-steps-row {
+    flex-wrap: wrap;
+    row-gap: 5px;
+  }
 }
 
-/* Very narrow phones: keep every action button inside the capsule bar. */
+/* --------------------------------------------------------------------------
+   5. Very narrow phones (<= 400px)
+   -------------------------------------------------------------------------- */
 @media (max-width: 400px) {
+  .navbar {
+    gap: 6px;
+    padding: 0 8px;
+  }
+
+  .nav-cube-emblem {
+    width: 24px;
+    height: 24px;
+    padding: 4px;
+  }
+
+  .nav-title {
+    font-size: 12.5px;
+  }
+
+  /* No room for the status pill here: the sidebar shows the same status. */
+  .nav-status-pill {
+    display: none;
+  }
+
+  .nav-icon-btn {
+    padding: 0 8px;
+    font-size: 11px;
+  }
+
   .capsule-bar {
     gap: 0;
     padding: 4px 3px;
   }
+
   .capsule-btn {
     padding: 0 4px;
     gap: 3px;
     font-size: 9.5px;
   }
+
   .capsule-btn .btn-icon {
     width: 12px;
     height: 12px;
   }
+
   .notation-btn {
     min-width: 28px;
+    height: 25px;
     padding: 0 5px;
+    font-size: 10.5px;
   }
 }
 
@@ -136,8 +271,184 @@
     gap: 2px;
     font-size: 9px;
   }
+
   .capsule-btn .btn-icon {
     width: 11px;
     height: 11px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   6. Landscape phones and flat windows (short height)
+   The top HUD gives space back to the cube.
+   -------------------------------------------------------------------------- */
+@media (max-height: 560px) and (orientation: landscape) {
+  .viewport-frame {
+    padding: calc(6px + env(safe-area-inset-top)) 8px calc(6px + env(safe-area-inset-bottom));
+    gap: 6px;
+  }
+
+  .navbar {
+    height: 40px;
+  }
+
+  .smart-solver-hud {
+    top: 6px;
+    padding: 6px 9px;
+    gap: 4px;
+  }
+
+  .smart-algo-caption {
+    display: none;
+  }
+
+  .smart-steps-row {
+    display: none;
+  }
+
+  .stage-controls-dock {
+    bottom: 6px;
+    gap: 5px;
+  }
+
+  /* Short screens: one row that scrolls sideways. */
+  .notation-strip {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    border-radius: 9999px;
+  }
+
+  .notation-btn {
+    height: 24px;
+  }
+
+  .capsule-btn {
+    height: 30px;
+  }
+
+  .sidebar,
+  .logs-panel {
+    width: min(280px, 60vw);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   7. Large desktop (>= 1600px)
+   -------------------------------------------------------------------------- */
+@media (min-width: 1600px) {
+  .navbar {
+    height: 56px;
+    padding: 0 18px;
+  }
+
+  .nav-title {
+    font-size: 15px;
+  }
+
+  .nav-subtitle {
+    font-size: 11.5px;
+  }
+
+  .nav-chip,
+  .nav-status-pill,
+  .nav-icon-btn {
+    height: 32px;
+    font-size: 12px;
+  }
+
+  .speed-selector {
+    height: 32px;
+  }
+
+  .sidebar {
+    width: 272px;
+  }
+
+  .logs-panel {
+    width: 348px;
+  }
+
+  .stage-controls-dock {
+    max-width: 740px;
+    gap: 9px;
+  }
+
+  .notation-btn {
+    height: 31px;
+    min-width: 35px;
+    font-size: 11.5px;
+  }
+
+  .capsule-bar {
+    padding: 6px;
+    gap: 5px;
+  }
+
+  .capsule-btn {
+    height: 40px;
+    padding: 0 15px;
+    font-size: 13.5px;
+    gap: 7px;
+  }
+
+  .btn-icon {
+    width: 16px;
+    height: 16px;
+  }
+
+  .smart-solver-hud {
+    max-width: 660px;
+  }
+
+  .smart-step-chip {
+    height: 34px;
+    font-size: 12.5px;
+  }
+
+  .smart-step-label {
+    font-size: 12.5px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   8. Very large screens (>= 2200px)
+   -------------------------------------------------------------------------- */
+@media (min-width: 2200px) {
+  .sidebar {
+    width: 300px;
+  }
+
+  .logs-panel {
+    width: 380px;
+  }
+
+  .stage-controls-dock {
+    max-width: 880px;
+  }
+
+  .notation-btn {
+    height: 34px;
+    min-width: 39px;
+    font-size: 12.5px;
+  }
+
+  .capsule-btn {
+    height: 44px;
+    padding: 0 18px;
+    font-size: 14.5px;
+  }
+
+  .smart-solver-hud {
+    max-width: 760px;
+  }
+
+  .smart-goal-text,
+  .smart-algo-caption,
+  .smart-step-chip {
+    font-size: 13px;
+  }
+
+  .nav-title {
+    font-size: 16px;
   }
 }
