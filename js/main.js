@@ -192,6 +192,36 @@ dom.btnToggleLogs.addEventListener('click', () => {
   setTimeout(handleResize, 60);
 });
 
+// Mobile menu close button.
+const btnCloseSidebar = document.getElementById('btn-close-sidebar');
+if (btnCloseSidebar) {
+  btnCloseSidebar.addEventListener('click', () => {
+    dom.sidebarEl.classList.add('is-collapsed');
+    setTimeout(handleResize, 60);
+  });
+}
+
+// Sidebar groups: click or press Enter/Space on a header to collapse it.
+if (dom.sidebarEl) {
+  const toggleSidebarGroup = (header) => {
+    const group = header.closest('.sidebar-group');
+    if (!group) return;
+    const collapsed = group.classList.toggle('is-collapsed');
+    header.setAttribute('aria-expanded', String(!collapsed));
+  };
+  dom.sidebarEl.addEventListener('click', (e) => {
+    const header = e.target.closest('.sidebar-group-toggle');
+    if (header) toggleSidebarGroup(header);
+  });
+  dom.sidebarEl.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const header = e.target.closest('.sidebar-group-toggle');
+    if (!header) return;
+    e.preventDefault();
+    toggleSidebarGroup(header);
+  });
+}
+
 // On phones, tapping outside an open drawer closes it so the cube stays reachable.
 document.addEventListener('click', (e) => {
   if (window.innerWidth > 860) return;
@@ -312,7 +342,14 @@ if (dockToggleBtn && stageDockEl) {
     setTimeout(() => handleResize(), 60);
   };
   let initialCollapsed = false;
-  try { initialCollapsed = localStorage.getItem('fastcube-dock-collapsed') === '1'; } catch (e) {}
+  let hasSavedDockState = false;
+  try {
+    const saved = localStorage.getItem('fastcube-dock-collapsed');
+    hasSavedDockState = saved !== null;
+    initialCollapsed = saved === '1';
+  } catch (e) {}
+  // On phones, start with the dock closed so the cube is not covered.
+  if (!hasSavedDockState && window.innerWidth <= 860) initialCollapsed = true;
   applyDockState(initialCollapsed);
   dockToggleBtn.addEventListener('click', () => {
     applyDockState(!stageDockEl.classList.contains('collapsed'));

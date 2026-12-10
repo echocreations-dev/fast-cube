@@ -253,6 +253,38 @@
   }
 }
 
+@media (max-width: 480px) {
+  .pwa-card {
+    padding: 7px 8px;
+    border-radius: 14px;
+  }
+
+  .pwa-card-row {
+    gap: 7px;
+  }
+
+  /* One compact line on phones so the card covers less of the cube. */
+  .pwa-text span {
+    display: none;
+  }
+
+  .pwa-text strong {
+    font-size: 12px;
+  }
+
+  .pwa-install-btn {
+    height: 28px;
+    padding: 0 11px;
+    font-size: 11px;
+  }
+
+  .pwa-steps-btn {
+    height: 28px;
+    padding: 0 9px;
+    font-size: 10.5px;
+  }
+}
+
 @media (max-width: 380px) {
   .pwa-icon {
     display: none;

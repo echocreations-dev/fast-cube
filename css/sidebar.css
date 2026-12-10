@@ -55,6 +55,51 @@
   margin-bottom: 8px;
 }
 
+.sidebar-header-text {
+  min-width: 0;
+}
+
+.sidebar-group-toggle {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+  border-radius: 10px;
+  transition: background-color 0.16s ease;
+}
+
+.sidebar-group-toggle:hover {
+  background: rgba(255, 255, 255, 0.4);
+}
+
+.sidebar-group-toggle:focus-visible {
+  outline: 2px solid #2f7cf6;
+  outline-offset: 2px;
+}
+
+.sidebar-group-chevron {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1;
+  transition: transform 0.2s ease;
+}
+
+.sidebar-group.is-collapsed .sidebar-group-body {
+  display: none;
+}
+
+.sidebar-group.is-collapsed .sidebar-group-chevron {
+  transform: rotate(-90deg);
+}
+
+.sidebar-mobile-head {
+  display: none;
+}
+
 .sidebar-eyebrow {
   font-size: 10px;
   font-weight: 700;

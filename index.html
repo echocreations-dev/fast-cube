@@ -180,15 +180,22 @@
     <main class="workspace-columns">
       <!-- Left Column: Academic Solving Method & Phase Tracker -->
       <aside class="sidebar" id="sidebar" aria-label="Academic Method Curriculum">
+        <div class="sidebar-mobile-head">
+          <span class="sidebar-mobile-title">Menu</span>
+          <button type="button" class="sidebar-mobile-close" id="btn-close-sidebar" aria-label="Close menu">✕</button>
+        </div>
         <div class="sidebar-groups">
           <!-- PRO: method switcher and solving stages -->
           <section class="sidebar-group" data-sidebar-group="pro">
-            <div class="sidebar-header">
-              <div class="sidebar-eyebrow">
-                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
-                Pro · Curriculum
+            <div class="sidebar-header sidebar-group-toggle" role="button" tabindex="0" aria-expanded="true">
+              <div class="sidebar-header-text">
+                <div class="sidebar-eyebrow">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+                  Pro · Curriculum
+                </div>
+                <div class="sidebar-title">Solving Stages</div>
               </div>
-              <div class="sidebar-title">Solving Stages</div>
+              <span class="sidebar-group-chevron" aria-hidden="true">▾</span>
             </div>
             <div class="sidebar-group-body">
               <!-- Method Switcher: CFOP | LBL (Beginner) | Roux -->
@@ -205,12 +212,15 @@
 
           <!-- LEARNING: guided lessons and lesson cards -->
           <section class="sidebar-group" data-sidebar-group="learning" id="lessons-section">
-            <div class="sidebar-header">
-              <div class="sidebar-eyebrow">
-                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
-                Learning · Lessons
+            <div class="sidebar-header sidebar-group-toggle" role="button" tabindex="0" aria-expanded="true">
+              <div class="sidebar-header-text">
+                <div class="sidebar-eyebrow">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+                  Learning · Lessons
+                </div>
+                <div class="sidebar-title">Learn &amp; Practice</div>
               </div>
-              <div class="sidebar-title">Learn &amp; Practice</div>
+              <span class="sidebar-group-chevron" aria-hidden="true">▾</span>
             </div>
             <div class="sidebar-group-body">
               <!-- Guided lesson mode: practice one stage at a time -->
@@ -227,12 +237,15 @@
 
           <!-- PRACTICE: scramble and live cube status -->
           <section class="sidebar-group" data-sidebar-group="practice">
-            <div class="sidebar-header">
-              <div class="sidebar-eyebrow">
-                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"></path><path d="M18 17V9"></path><path d="M13 17V5"></path><path d="M8 17v-3"></path></svg>
-                Practice · Logs &amp; Stats
+            <div class="sidebar-header sidebar-group-toggle" role="button" tabindex="0" aria-expanded="true">
+              <div class="sidebar-header-text">
+                <div class="sidebar-eyebrow">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"></path><path d="M18 17V9"></path><path d="M13 17V5"></path><path d="M8 17v-3"></path></svg>
+                  Practice · Logs &amp; Stats
+                </div>
+                <div class="sidebar-title">Practice Tools</div>
               </div>
-              <div class="sidebar-title">Practice Tools</div>
+              <span class="sidebar-group-chevron" aria-hidden="true">▾</span>
             </div>
             <div class="sidebar-group-body practice-controls">
               <button type="button" class="sidebar-scramble-btn" id="btn-sidebar-scramble" title="Scramble Cube in Slow Motion">
