@@ -26,6 +26,7 @@ export function enqueueMove(move, recordHistory = true) {
     pauseAfter: move.pauseAfter || 0,
     source: move.source || 'solve',
     instant: !!move.instant,
+    fromPlan: !!move.fromPlan,
     recordHistory
   });
 }
@@ -130,6 +131,10 @@ export function finishActiveTurn() {
       if (state.isNewBest) playBest();
       else playSolved();
     }
+  }
+
+  if (turn.fromPlan && state.solutionPlan && state.solutionPlan.length > 0) {
+    state.solutionPlan.shift();
   }
 
   state.activeTurn = null;

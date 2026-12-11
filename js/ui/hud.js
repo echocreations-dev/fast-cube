@@ -77,7 +77,12 @@ function renderFreeHud() {
 
 export function renderSmartSuggestions() {
   const solved = isCubeSolved();
-  const solutionMoves = getOptimizedSolutionMoves();
+  // While a solution runs, count down the plan that is actually executing.
+  // Re-planning the whole cube on every turn made the number jump up and down.
+  const solutionMoves =
+    state.sequenceMode === 'solving' && Array.isArray(state.solutionPlan) && state.solutionPlan.length > 0
+      ? state.solutionPlan
+      : getOptimizedSolutionMoves();
   const count = solutionMoves.length;
   const curriculum = CURRICULA[state.method];
   const statuses = evaluateStageCompletion();

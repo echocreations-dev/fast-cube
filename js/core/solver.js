@@ -9,25 +9,28 @@ export function isCubieSolved(c) {
   const init = c.userData.initialGrid;
   const curr = c.userData.grid;
   if (!init || curr.x !== init.x || curr.y !== init.y || curr.z !== init.z) return false;
-  const identityQuat = new THREE.Quaternion();
-  return Math.abs(c.quaternion.dot(identityQuat)) >= 0.999;
+
+  // A cubie is solved when each of its stickers still points to the same
+  // world direction. Centers may be twisted around their own axis (the
+  // stickers look identical), so comparing the cubie quaternion with the
+  // identity wrongly reported a solved cube as unsolved.
+  const orient = state.cubeOrientation || new THREE.Quaternion();
+  const normals = [];
+  if (init.x) normals.push(new THREE.Vector3(Math.sign(init.x), 0, 0));
+  if (init.y) normals.push(new THREE.Vector3(0, Math.sign(init.y), 0));
+  if (init.z) normals.push(new THREE.Vector3(0, 0, Math.sign(init.z)));
+
+  return normals.every((normal) => {
+    const base = normal.clone().applyQuaternion(orient);
+    const turned = normal.clone().applyQuaternion(c.quaternion);
+    return turned.dot(base) >= 0.999;
+  });
 }
 
 export function isCubeSolved() {
   if (cubies.length !== 27) return false;
-  const orient = state.cubeOrientation || new THREE.Quaternion();
-  // rotation from initial to current global orientation
   for (let i = 0; i < cubies.length; i++) {
-    const c = cubies[i];
-    const init = c.userData.initialGrid;
-    // expected current grid = orient * init
-    const v = new THREE.Vector3(init.x, init.y, init.z).applyQuaternion(orient);
-    const ex = Math.round(v.x);
-    const ey = Math.round(v.y);
-    const ez = Math.round(v.z);
-    if (c.userData.grid.x !== ex || c.userData.grid.y !== ey || c.userData.grid.z !== ez) return false;
-    // orientation check: cubie quaternion should equal orient
-    if (Math.abs(c.quaternion.dot(orient)) < 0.999) return false;
+    if (!isCubieSolved(cubies[i])) return false;
   }
   return true;
 }

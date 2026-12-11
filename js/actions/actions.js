@@ -83,6 +83,7 @@ export async function scrambleCube(moveCount = 20) {
   const token = ++state.sequenceToken;
   state.isSequenceRunning = true;
   state.sequenceMode = 'scrambling';
+  state.solutionPlan = null;
 
   resetLiveSession(state.method);
   resetTimer();
@@ -136,6 +137,7 @@ export async function executeAcademicSolution(maxSteps = null) {
   setRotatingStatus(true);
 
   const sliceToRun = maxSteps ? optimalMoves.slice(0, maxSteps) : optimalMoves;
+  state.solutionPlan = sliceToRun.slice();
   sliceToRun.forEach((m) => {
     enqueueMove(
       {
@@ -145,7 +147,8 @@ export async function executeAcademicSolution(maxSteps = null) {
         quarters: m.quarters || 1,
         duration: profile.solveTurnMs,
         pauseAfter: profile.solvePauseMs,
-        source: 'solve'
+        source: 'solve',
+        fromPlan: true
       },
       true
     );
@@ -154,6 +157,7 @@ export async function executeAcademicSolution(maxSteps = null) {
   const completed = await waitForQueueCompletion(token);
   if (token === state.sequenceToken) {
     if (isCubeSolved()) state.moveHistory = [];
+    state.solutionPlan = null;
     state.isSequenceRunning = false;
     state.sequenceMode = null;
     setRotatingStatus(false);
@@ -168,6 +172,7 @@ export function resetCube() {
   state.animationQueue = [];
   state.activeTurn = null;
   state.moveHistory = [];
+  state.solutionPlan = null;
   state.cameraTween = null;
   state.cubeOrientation = new THREE.Quaternion();
 
@@ -179,6 +184,7 @@ export function resetCube() {
 
 export function undoLastMove() {
   if (state.isSequenceRunning || state.moveHistory.length === 0) return;
+  state.solutionPlan = null;
   const lastMove = state.moveHistory.pop();
   if (state.currentSession.solveNotations.length > 0) {
     state.currentSession.solveNotations.pop();
@@ -201,6 +207,7 @@ export function executeNotationMove(notation) {
   if (state.isSequenceRunning) return;
   const moves = parseAlgorithmString(notation);
   if (moves.length === 0) return;
+  state.solutionPlan = null;
 
   if (state.autoRotate) setAutoRotate(false);
   // The timer starts on the first turn the user makes after a scramble.

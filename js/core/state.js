@@ -21,6 +21,8 @@ export const state = {
   lessonProgress: [false, false, false, false],
   learnedCases: [],
   moveHistory: [],
+  // Remaining moves of the solution that is running, so "steps" counts down.
+  solutionPlan: null,
   cubeOrientation: null,
   animationQueue: [],
   activeTurn: null,

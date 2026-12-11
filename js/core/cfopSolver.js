@@ -14,6 +14,22 @@ const SLICE_NOTATIONS = new Set(['M', "M'", 'M2', 'E', "E'", 'E2', 'S', "S'", 'S
 let cachedKey = null;
 let cachedValue = null;
 
+// The vendored solver only knows quarter turns. Expand R2 into R R so it
+// reads the real cube state. Without this it silently ignores every double
+// move and returns a solution for a different scramble.
+function expandDoubleMoves(moves) {
+  const out = [];
+  for (const move of moves) {
+    if (typeof move === 'string' && move.endsWith('2')) {
+      const base = move.slice(0, -1);
+      out.push(base, base);
+    } else {
+      out.push(move);
+    }
+  }
+  return out;
+}
+
 function stateKey() {
   const h = state.moveHistory;
   if (h.length === 0) return '0';
@@ -23,12 +39,13 @@ function stateKey() {
 function solveFromNotations(moves) {
   if (moves.some((m) => SLICE_NOTATIONS.has(m))) return null;
 
+  const input = expandDoubleMoves(moves);
   let result = null;
   try {
-    const c = new Cube(null, moves);
+    const c = new Cube(null, input);
     const s = new Solver(c);
     const cross = s.solveCross() || [];
-    const c2 = new Cube(null, moves);
+    const c2 = new Cube(null, input);
     cross.forEach((step) => { if (step) c2.move(step); });
     const s2 = new Solver(c2);
     const f2l = s2.solveF2L() || [];
@@ -42,8 +59,6 @@ function solveFromNotations(moves) {
 
     const solved = new Cube(null, []);
     if (JSON.stringify(c2.blocks) !== JSON.stringify(solved.blocks)) {
-      cachedKey = key;
-      cachedValue = null;
       return null;
     }
 
