@@ -101,7 +101,8 @@ export async function scrambleCube(moveCount = 20) {
         quarters: m.quarters || 1,
         duration: profile.scrambleTurnMs,
         pauseAfter: profile.scramblePauseMs,
-        source: 'scramble'
+        source: 'scramble',
+        instant: true
       },
       true
     );

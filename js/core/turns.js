@@ -25,6 +25,7 @@ export function enqueueMove(move, recordHistory = true) {
     duration: (move.duration || 260) * (quarters === 2 ? 1.35 : 1),
     pauseAfter: move.pauseAfter || 0,
     source: move.source || 'solve',
+    instant: !!move.instant,
     recordHistory
   });
 }
@@ -51,8 +52,10 @@ export function startNextTurn() {
     targetAngle: (Math.PI / 2) * next.dir * quarters
   };
 
-  update3DGuideHalo(state.activeTurn);
-  emit('busy', true);
+  if (!next.instant) {
+    update3DGuideHalo(state.activeTurn);
+    emit('busy', true);
+  }
 }
 
 export function finishActiveTurn() {
@@ -132,7 +135,7 @@ export function finishActiveTurn() {
   state.activeTurn = null;
   if (state.animationQueue.length === 0) {
     emit('busy', false);
-  } else {
+  } else if (!state.animationQueue[0].instant) {
     emit('progress');
   }
 }
@@ -141,6 +144,16 @@ export function finishActiveTurn() {
  * Advances the active turn by one frame of the render loop.
  */
 export function tickTurns(dt) {
+  // A scramble is applied in one frame, so the cube does not turn 20 times on
+  // screen. The sequence is still recorded in the live session and the logs.
+  if (!state.activeTurn && state.animationQueue.length > 0 && state.animationQueue[0].instant) {
+    while (state.animationQueue.length > 0) {
+      startNextTurn();
+      finishActiveTurn();
+    }
+    return;
+  }
+
   if (!state.activeTurn && state.animationQueue.length > 0) {
     startNextTurn();
   }
