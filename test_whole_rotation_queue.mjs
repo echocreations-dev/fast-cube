@@ -28,7 +28,9 @@ Object.defineProperty(globalThis, 'navigator', { value: {}, writable: true });
 globalThis.localStorage = { getItem() { return null; }, setItem() { }, removeItem() { } };
 
 import { pathToFileURL } from 'node:url';
-const base = '/workspace/chats/912d8f6b01275715d5853f82';
+import { fileURLToPath } from 'node:url';
+import { dirname } from 'node:path';
+const base = dirname(fileURLToPath(import.meta.url));
 const turnsMod = await import(pathToFileURL(base + '/js/core/turns.js').href);
 const stateMod = await import(pathToFileURL(base + '/js/core/state.js').href);
 const { enqueueMove } = turnsMod;
