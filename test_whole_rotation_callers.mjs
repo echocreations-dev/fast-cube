@@ -45,18 +45,18 @@ const { state } = stateMod;
 const { executeNotationMove } = actionsMod;
 const { runAlgorithm } = algorithmsMod;
 const { setupCase, runCase } = trainerMod;
-const { demoLessonStage } = lessonsMod;
+const { runLessonDemo } = lessonsMod;
 const { runHudChipSteps } = hudMod;
 
 let pass = 0, fail = 0;
 function check(name, cond) { if (cond) { pass++; console.log('PASS', name); } else { fail++; console.log('FAIL', name); } }
 
-function wholeFlags(queue) { return queue.map((q) => q.whole); }
-
-// 1. executeNotationMove
-state.animationQueue = [];
-executeNotationMove('x');
-check('executeNotationMove(x) whole true', state.animationQueue.length === 1 && state.animationQueue[0].whole === true);
+// 1. executeNotationMove: all nine whole-cube notations.
+for (const notation of ['x', "x'", 'x2', 'y', "y'", 'y2', 'z', "z'", 'z2']) {
+  state.animationQueue = [];
+  executeNotationMove(notation);
+  check('executeNotationMove(' + notation + ') whole true', state.animationQueue.length === 1 && state.animationQueue[0].whole === true);
+}
 state.animationQueue = [];
 executeNotationMove('R');
 check('executeNotationMove(R) whole false', state.animationQueue.length === 1 && state.animationQueue[0].whole === false);
@@ -64,47 +64,50 @@ state.animationQueue = [];
 executeNotationMove('R2');
 check('executeNotationMove(R2) quarters 2', state.animationQueue.length === 1 && state.animationQueue[0].quarters === 2);
 
-// 2. runAlgorithm (algorithms) with a rotation-containing alg
+// 2. runAlgorithm (algorithms) with a double whole rotation.
 state.animationQueue = [];
-runAlgorithm({ alg: "y R U R'" });
-check('runAlgorithm whole flags', wholeFlags(state.animationQueue).includes(true));
+runAlgorithm({ alg: 'y2 R U R' });
+const ra = state.animationQueue.find((q) => q.whole === true);
+check('runAlgorithm y2 whole true', !!ra);
+check('runAlgorithm y2 quarters 2', !!ra && ra.quarters === 2);
 state.animationQueue = [];
 runAlgorithm({ alg: 'R U R' });
 check('runAlgorithm ordinary all non-whole', state.animationQueue.every((q) => q.whole === false));
 
-// 3. trainer setupCase (uses inverseMoves) and runCase
+// 3. trainer setupCase (inverse) and runCase.
 state.animationQueue = [];
-setupCase({ alg: "y R U R'" });
-check('setupCase whole flags', wholeFlags(state.animationQueue).includes(true));
+setupCase({ alg: 'y2 R U R' });
+const sc = state.animationQueue.find((q) => q.whole === true);
+check('setupCase whole true', !!sc);
+check('setupCase quarters 2', !!sc && sc.quarters === 2);
 state.animationQueue = [];
-runCase({ alg: "y R U R'" });
-check('runCase whole flags', wholeFlags(state.animationQueue).includes(true));
+runCase({ alg: 'y2 R U R' });
+const rc = state.animationQueue.find((q) => q.whole === true);
+check('runCase whole true', !!rc);
+check('runCase quarters 2', !!rc && rc.quarters === 2);
 state.animationQueue = [];
 runCase({ alg: 'R U R' });
 check('runCase ordinary all non-whole', state.animationQueue.every((q) => q.whole === false));
 
-// 4. lessons demoLessonStage with override
+// 4. Lessons card Demo click path via runLessonDemo helper.
 state.animationQueue = [];
-demoLessonStage("y R U R'");
-check('demoLessonStage whole flags', wholeFlags(state.animationQueue).includes(true));
+runLessonDemo('y2 R U R');
+const rl = state.animationQueue.find((q) => q.whole === true);
+check('runLessonDemo whole true', !!rl);
+check('runLessonDemo quarters 2', !!rl && rl.quarters === 2);
 state.animationQueue = [];
-demoLessonStage('R U R');
-check('demoLessonStage ordinary all non-whole', state.animationQueue.every((q) => q.whole === false));
+runLessonDemo('R U R');
+check('runLessonDemo ordinary all non-whole', state.animationQueue.every((q) => q.whole === false));
 
-// 5. hud runHudChipSteps
+// 5. HUD chip steps.
 state.animationQueue = [];
-const solMoves = [{ axis: 'y', layer: null, dir: -1, quarters: 1, whole: true }, { axis: 'x', layer: 1, dir: -1, quarters: 2, whole: false }];
+const solMoves = [{ axis: 'y', layer: null, dir: -1, quarters: 2, whole: true }, { axis: 'x', layer: 1, dir: -1, quarters: 1, whole: false }];
 runHudChipSteps(0, solMoves);
 check('runHudChipSteps step0 whole true', state.animationQueue.length === 1 && state.animationQueue[0].whole === true);
 state.animationQueue = [];
 runHudChipSteps(1, solMoves);
 check('runHudChipSteps step1 includes whole true', state.animationQueue.some((q) => q.whole === true));
 check('runHudChipSteps step1 quarters 2 preserved', state.animationQueue.some((q) => q.quarters === 2));
-
-// x/x'/x2 etc. through executeNotationMove already covered above; add y/z doubles
-state.animationQueue = [];
-executeNotationMove('z2');
-check('executeNotationMove(z2) whole true', state.animationQueue.length === 1 && state.animationQueue[0].whole === true);
 
 console.log('RESULT pass=' + pass + ' fail=' + fail);
 if (fail > 0) process.exit(1);
