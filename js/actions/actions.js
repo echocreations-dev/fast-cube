@@ -91,7 +91,8 @@ async function runScrambleSequence(quarterMoves) {
         duration: profile.scrambleTurnMs,
         pauseAfter: profile.scramblePauseMs,
         source: 'scramble',
-        instant: true
+        instant: true,
+        whole: !!m.whole
       },
       true
     );
@@ -179,7 +180,8 @@ export async function executeAcademicSolution(maxSteps = null) {
         duration: profile.solveTurnMs,
         pauseAfter: profile.solvePauseMs,
         source: 'solve',
-        fromPlan: true
+        fromPlan: true,
+        whole: !!m.whole
       },
       true
     );
@@ -228,7 +230,8 @@ export function undoLastMove() {
       dir: -lastMove.dir,
       duration: profile.manualTurnMs,
       pauseAfter: 0,
-      source: 'undo'
+      source: 'undo',
+      whole: !!lastMove.whole
     },
     false
   );
@@ -256,7 +259,8 @@ export function executeNotationMove(notation) {
         quarters: m.quarters || 1,
         duration: profile.manualTurnMs,
         pauseAfter: 0,
-        source: 'solve'
+        source: 'solve',
+        whole: !!m.whole
       },
       true
     );

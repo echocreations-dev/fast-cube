@@ -75,7 +75,8 @@ export function renderCfopLessons() {
               quarters: m.quarters || 1,
               duration: profile.solveTurnMs,
               pauseAfter: profile.solvePauseMs,
-              source: 'solve'
+              source: 'solve',
+              whole: !!m.whole
             },
             true
           );
@@ -210,7 +211,8 @@ export function demoLessonStage() {
         quarters: m.quarters || 1,
         duration: profile.solveTurnMs,
         pauseAfter: profile.solvePauseMs,
-        source: 'solve'
+        source: 'solve',
+        whole: !!m.whole
       },
       true
     );

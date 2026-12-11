@@ -57,7 +57,8 @@ function setupCase(item) {
         quarters: m.quarters || 1,
         duration: profile.scrambleTurnMs,
         pauseAfter: profile.scramblePauseMs,
-        source: 'scramble'
+        source: 'scramble',
+        whole: !!m.whole
       },
       true
     );
@@ -85,7 +86,8 @@ function runCase(item) {
         quarters: m.quarters || 1,
         duration: profile.solveTurnMs,
         pauseAfter: profile.solvePauseMs,
-        source: 'solve'
+        source: 'solve',
+        whole: !!m.whole
       },
       true
     );

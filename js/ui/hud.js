@@ -275,7 +275,8 @@ export function renderSmartSuggestions() {
             quarters: stepMove.quarters || 1,
             duration: idx === 0 ? profile.manualTurnMs : profile.solveTurnMs,
             pauseAfter: idx === 0 ? 0 : profile.solvePauseMs,
-            source: 'solve'
+            source: 'solve',
+            whole: !!stepMove.whole
           },
           true
         );

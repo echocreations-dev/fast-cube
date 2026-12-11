@@ -57,8 +57,9 @@ export function renderAlgorithmLibrary() {
             dir: m.dir,
             duration: profile.solveTurnMs,
             pauseAfter: profile.solvePauseMs,
-            source: 'solve'
-          },
+                          source: 'solve',
+              whole: !!m.whole
+            },
           true
         );
       });
