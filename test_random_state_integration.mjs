@@ -125,30 +125,20 @@ assert.equal(mv.axis, 'z');
 assert.equal(mv.layer, 1);
 assert.equal(mv.quarters, 2);
 
-// --- 4. Crash recovery ---
+// --- 4. Automatic crash recovery ---
 terminateWorker();
 class CrashWorker {
-  constructor() { this.onmessage = null; this.onerror = null; }
+  constructor() { this.onmessage = null; this.onerror = null; this.terminated = false; }
   postMessage(msg) {
     if (msg.type === 'init') {
       setTimeout(() => this.onmessage({ data: { id: msg.id, type: 'ready' } }), 5);
-    } else if (msg.type === 'scramble') {
-      setTimeout(() => { if (this.onerror) this.onerror(new Error('boom crash')); }, 5);
     }
+    // Scramble requests remain pending until the test triggers onerror.
   }
   terminate() { this.terminated = true; }
 }
-setWorkerFactory(() => new CrashWorker());
-await initializeWorker();
-assert.equal(getWorkerStatus(), 'ready');
-let crashed = false;
-try { await requestScramble(); } catch (e) { crashed = true; assert.match(e.message, /crash/); }
-assert.equal(crashed, true);
-assert.equal(getWorkerStatus(), 'error');
-// Replace and init successfully.
-terminateWorker();
 class GoodWorker {
-  constructor() { this.onmessage = null; this.onerror = null; }
+  constructor() { this.onmessage = null; this.onerror = null; this.terminated = false; }
   postMessage(msg) {
     if (msg.type === 'init') {
       setTimeout(() => this.onmessage({ data: { id: msg.id, type: 'ready' } }), 5);
@@ -156,30 +146,45 @@ class GoodWorker {
       setTimeout(() => this.onmessage({ data: { id: msg.id, type: 'result', notation: 'U R' } }), 5);
     }
   }
-  terminate() {}
+  terminate() { this.terminated = true; }
 }
-setWorkerFactory(() => new GoodWorker());
+
+const crashCreated = [];
+setWorkerFactory(() => { const w = new CrashWorker(); crashCreated.push(w); return w; });
 await initializeWorker();
 assert.equal(getWorkerStatus(), 'ready');
-const recovered = await requestScramble();
-assert.equal(recovered, 'U R');
+assert.equal(crashCreated.length, 1);
+const failedCrashWorker = crashCreated[0];
 
-// --- 5. Timeouts ---
+let crashRejected = false;
+const crashPromise = requestScramble();
+// Trigger the failed Worker's error handler directly. Do not call terminateWorker().
+failedCrashWorker.onerror(new Error('boom crash'));
+try { await crashPromise; } catch (e) { crashRejected = true; assert.match(e.message, /crash/); }
+assert.equal(crashRejected, true, 'crash request was rejected');
+assert.equal(failedCrashWorker.terminated, true, 'failed Worker was terminated');
+assert.equal(getWorkerStatus(), 'error');
+
+// Change the factory to a healthy replacement, then initialize directly.
+const crashReplacementCreated = [];
+setWorkerFactory(() => { const w = new GoodWorker(); crashReplacementCreated.push(w); return w; });
+await initializeWorker();
+assert.equal(getWorkerStatus(), 'ready');
+assert.equal(crashReplacementCreated.length, 1, 'replacement Worker was created');
+const crashReplacement = crashReplacementCreated[0];
+assert.notEqual(crashReplacement, failedCrashWorker, 'a different Worker instance was created');
+const recoveredCrash = await requestScramble();
+assert.equal(recoveredCrash, 'U R');
+assert.equal(validateScrambleNotation(recoveredCrash).valid, true, 'valid scramble generated');
+
+// --- 5. Automatic timeout recovery ---
 terminateWorker();
 setWorkerTimeouts({ init: 50, scramble: 50 });
 class NeverWorker {
-  constructor() { this.onmessage = null; this.onerror = null; }
+  constructor() { this.onmessage = null; this.onerror = null; this.terminated = false; }
   postMessage() {}
   terminate() { this.terminated = true; }
 }
-setWorkerFactory(() => new NeverWorker());
-let tThrown = false;
-try { await initializeWorker(); } catch (e) { tThrown = true; assert.match(e.message, /timed out/i); }
-assert.equal(tThrown, true);
-assert.equal(getWorkerStatus(), 'error');
-
-// generation timeout
-terminateWorker();
 class InitOnly extends NeverWorker {
   postMessage(msg) {
     if (msg.type === 'init') {
@@ -187,23 +192,58 @@ class InitOnly extends NeverWorker {
     }
   }
 }
-setWorkerFactory(() => new InitOnly());
-await initializeWorker();
-assert.equal(getWorkerStatus(), 'ready');
-tThrown = false;
-try { await requestScramble(); } catch (e) { tThrown = true; assert.match(e.message, /timed out/i); }
-assert.equal(tThrown, true);
-assert.equal(getWorkerStatus(), 'error');
 
-// retry after timeout
-terminateWorker();
-setWorkerFactory(() => new GoodWorker());
+// Automatic initialization-timeout recovery.
+const initTimeoutCreated = [];
+setWorkerFactory(() => { const w = new NeverWorker(); initTimeoutCreated.push(w); return w; });
+let initTimedOut = false;
+try { await initializeWorker(); } catch (e) { initTimedOut = true; assert.match(e.message, /timed out/i); }
+assert.equal(initTimedOut, true);
+assert.equal(getWorkerStatus(), 'error');
+assert.equal(initTimeoutCreated.length, 1);
+const failedInitWorker = initTimeoutCreated[0];
+assert.equal(failedInitWorker.terminated, true, 'timed-out init Worker was terminated');
+
+// Make the factory return a healthy Worker; do not call terminateWorker().
+const initReplacementCreated = [];
+setWorkerFactory(() => { const w = new GoodWorker(); initReplacementCreated.push(w); return w; });
 await initializeWorker();
 assert.equal(getWorkerStatus(), 'ready');
-const afterTimeout = await requestScramble();
-assert.equal(afterTimeout, 'U R');
+assert.equal(initReplacementCreated.length, 1, 'replacement Worker was created');
+assert.notEqual(initReplacementCreated[0], failedInitWorker, 'a different Worker instance was created');
+const afterInitTimeout = await requestScramble();
+assert.equal(afterInitTimeout, 'U R');
+assert.equal(validateScrambleNotation(afterInitTimeout).valid, true, 'valid scramble generated');
+
+// Automatic generation-timeout recovery.
+terminateWorker();
+const genInitCreated = [];
+setWorkerFactory(() => { const w = new InitOnly(); genInitCreated.push(w); return w; });
+await initializeWorker();
+assert.equal(getWorkerStatus(), 'ready');
+assert.equal(genInitCreated.length, 1);
+const failedGenWorker = genInitCreated[0];
+
+let genTimedOut = false;
+try { await requestScramble(); } catch (e) { genTimedOut = true; assert.match(e.message, /timed out/i); }
+assert.equal(genTimedOut, true);
+assert.equal(getWorkerStatus(), 'error');
+assert.equal(failedGenWorker.terminated, true, 'timed-out generation Worker was terminated');
+
+// Make the factory return a healthy replacement; do not call terminateWorker().
+const genReplacementCreated = [];
+setWorkerFactory(() => { const w = new GoodWorker(); genReplacementCreated.push(w); return w; });
+await initializeWorker();
+assert.equal(getWorkerStatus(), 'ready');
+assert.equal(genReplacementCreated.length, 1, 'replacement Worker was created');
+assert.notEqual(genReplacementCreated[0], failedGenWorker, 'a different Worker instance was created');
+const afterGenTimeout = await requestScramble();
+assert.equal(afterGenTimeout, 'U R');
+assert.equal(validateScrambleNotation(afterGenTimeout).valid, true, 'valid scramble generated');
 
 // Restore default timeouts.
+setWorkerTimeouts({ init: 30000, scramble: 20000 });
+
 setWorkerTimeouts({ init: 30000, scramble: 20000 });
 
 // --- 6. Direction compatibility (parser round-trip only) ---
