@@ -7,7 +7,7 @@ import { Cube } from '../vendor/freecube/cube.js';
 import { Solver } from '../vendor/freecube/solver.js';
 import { state } from './state.js';
 import { describeMove } from './notation.js';
-import { parseAlgorithmString } from './notation.js';
+import { parseAlgorithmString, compressNotations } from './notation.js';
 
 const SLICE_NOTATIONS = new Set(['M', "M'", 'M2', 'E', "E'", 'E2', 'S', "S'", 'S2']);
 
@@ -20,16 +20,8 @@ function stateKey() {
   return h.map((m) => `${m.axis}${m.layer}${m.dir}`).join(',');
 }
 
-export function getCfopSolutionMoves() {
-  const key = stateKey();
-  if (key === cachedKey) return cachedValue;
-
-  const moves = state.moveHistory.map((m) => describeMove(m).notation);
-  if (moves.some((m) => SLICE_NOTATIONS.has(m))) {
-    cachedKey = key;
-    cachedValue = null;
-    return null;
-  }
+function solveFromNotations(moves) {
+  if (moves.some((m) => SLICE_NOTATIONS.has(m))) return null;
 
   let result = null;
   try {
@@ -67,12 +59,31 @@ export function getCfopSolutionMoves() {
     if (Array.isArray(oll)) notationList.push(...oll);
     if (Array.isArray(pll)) notationList.push(...pll);
 
-    const parsed = parseAlgorithmString(notationList.join(' '));
+    // The rule-based solver can emit repeats such as U U. Merge them into U2
+    // so the step count and the animation use the shortest clean sequence.
+    const parsed = parseAlgorithmString(compressNotations(notationList).join(' '));
     result = parsed.length ? parsed : null;
   } catch (err) {
     result = null;
   }
 
+  return result;
+}
+
+/**
+ * Solve a scramble before it is applied, so a new scramble always has a path.
+ * Takes WCA notation strings and returns moves, or null when the solver fails.
+ */
+export function getSolutionForNotations(notations) {
+  return solveFromNotations(notations);
+}
+
+export function getCfopSolutionMoves() {
+  const key = stateKey();
+  if (key === cachedKey) return cachedValue;
+
+  const moves = state.moveHistory.map((m) => describeMove(m).notation);
+  const result = solveFromNotations(moves);
   cachedKey = key;
   cachedValue = result;
   return result;

@@ -5,6 +5,7 @@ import { state } from '../core/state.js';
 import { SPEED_PROFILES } from '../config/speed.js';
 import { parseAlgorithmString } from '../core/notation.js';
 import { isCubeSolved, getOptimizedSolutionMoves } from '../core/solver.js';
+import { getSolutionForNotations } from '../core/cfopSolver.js';
 import { buildRubiksCube } from '../scene/cube.js';
 import { enqueueMove, waitForQueueCompletion } from '../core/turns.js';
 import { setRotatingStatus } from '../ui/render.js';
@@ -56,6 +57,17 @@ export function generateWCAScramble(moveCount = 20) {
   return { notations, quarterMoves };
 }
 
+// Keep generating until the app's CFOP solver can solve the scramble. This
+// prevents a valid WCA scramble from ending in "No solution available".
+function generateSolvableScramble(count) {
+  let candidate = generateWCAScramble(count);
+  for (let attempt = 0; attempt < 12; attempt++) {
+    if (getSolutionForNotations(candidate.notations)) return candidate;
+    candidate = generateWCAScramble(count);
+  }
+  return candidate;
+}
+
 export async function scrambleCube(moveCount = 20) {
   if (state.isBusy || state.isSequenceRunning) return false;
 
@@ -79,7 +91,7 @@ export async function scrambleCube(moveCount = 20) {
   setRotatingStatus(true);
 
   const count = Math.min(20, Math.max(1, moveCount || 20));
-  const { quarterMoves } = generateWCAScramble(count);
+  const { quarterMoves } = generateSolvableScramble(count);
   quarterMoves.forEach((m) => {
     enqueueMove(
       {

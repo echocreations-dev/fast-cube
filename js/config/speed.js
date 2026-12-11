@@ -3,15 +3,16 @@
  */
 export const SPEED_PROFILES = {
   slow: {
-    scrambleTurnMs: 260,
-    scramblePauseMs: 55,
+    // A WCA scramble is 20 moves. Apply it at once, not as a long animation.
+    scrambleTurnMs: 1,
+    scramblePauseMs: 0,
     solveTurnMs: 420,
     solvePauseMs: 110,
     manualTurnMs: 240
   },
   medium: {
-    scrambleTurnMs: 150,
-    scramblePauseMs: 30,
+    scrambleTurnMs: 1,
+    scramblePauseMs: 0,
     solveTurnMs: 260,
     solvePauseMs: 60,
     manualTurnMs: 180
