@@ -16,5 +16,13 @@ export const SPEED_PROFILES = {
     solveTurnMs: 260,
     solvePauseMs: 60,
     manualTurnMs: 180
+  },
+  fast: {
+    // Fast academic execution: a full CFOP path runs in a few seconds.
+    scrambleTurnMs: 1,
+    scramblePauseMs: 0,
+    solveTurnMs: 90,
+    solvePauseMs: 0,
+    manualTurnMs: 110
   }
 };
