@@ -296,67 +296,73 @@ export async function scrambleCubeRandomState(moveCount = 20) {
   if (state.isBusy || state.isSequenceRunning) return false;
   state.isBusy = true;
 
-  let notation = null;
-  let failure = null;
-
-  // Phase 1: initialize the worker if needed (never on the UI thread).
-  if (getRandomStateStatus() !== 'ready') {
-    try {
-      if (dom.statusTextEl) dom.statusTextEl.textContent = 'Initializing generator...';
-      if (dom.navStatusTextEl) dom.navStatusTextEl.textContent = 'Initializing generator...';
-      await initializeRandomStateWorker();
-    } catch (err) {
-      failure = err;
-    }
-  }
-
-  // Phase 2: generate a scramble.
-  if (!failure) {
-    try {
-      if (dom.statusTextEl) dom.statusTextEl.textContent = 'Generating scramble...';
-      if (dom.navStatusTextEl) dom.navStatusTextEl.textContent = 'Generating scramble...';
-      notation = await requestRandomStateScramble();
-    } catch (err) {
-      failure = err;
-    }
-  }
-
-  // Phase 3: strict validation before touching the cube.
-  let validatedMoves = null;
-  if (notation && !failure) {
-    const result = validateScrambleNotation(notation);
-    if (!result.valid) {
-      failure = new Error(result.reason || 'Invalid scramble notation');
-    } else {
-      validatedMoves = result.moves;
-    }
-  }
-
-  if (failure) {
-    reportRandomStateError(failure);
-    // Explicit fallback to the legacy generator.
-    const count = Math.min(20, Math.max(1, moveCount || 20));
-    const { quarterMoves } = generateSolvableScramble(count);
-    prepareSolvedCube();
-    const done = await runScrambleSequence(quarterMoves);
-    return done;
-  }
-
-  // Apply the validated random-state scramble.
-  prepareSolvedCube();
-  const quarterMoves = validatedMoves.map((m) => ({
-    axis: m.axis,
-    layer: m.layer,
-    dir: m.dir,
-    quarters: m.quarters || 1
-  }));
-  const done = await runScrambleSequence(quarterMoves);
-  // Restore status label.
   try {
-    if (dom.statusTextEl) dom.statusTextEl.textContent = 'Ready';
-    if (dom.navStatusTextEl) dom.navStatusTextEl.textContent = 'Ready';
-  } catch (e) { /* ignore */ }
-  return done;
+    let notation = null;
+    let failure = null;
+
+    // Phase 1: initialize the worker if needed (never on the UI thread).
+    if (getRandomStateStatus() !== 'ready') {
+      try {
+        if (dom.statusTextEl) dom.statusTextEl.textContent = 'Initializing generator...';
+        if (dom.navStatusTextEl) dom.navStatusTextEl.textContent = 'Initializing generator...';
+        await initializeRandomStateWorker();
+      } catch (err) {
+        failure = err;
+      }
+    }
+
+    // Phase 2: generate a scramble.
+    if (!failure) {
+      try {
+        if (dom.statusTextEl) dom.statusTextEl.textContent = 'Generating scramble...';
+        if (dom.navStatusTextEl) dom.navStatusTextEl.textContent = 'Generating scramble...';
+        notation = await requestRandomStateScramble();
+      } catch (err) {
+        failure = err;
+      }
+    }
+
+    // Phase 3: strict validation before touching the cube.
+    let validatedMoves = null;
+    if (notation && !failure) {
+      const result = validateScrambleNotation(notation);
+      if (!result.valid) {
+        failure = new Error(result.reason || 'Invalid scramble notation');
+      } else {
+        validatedMoves = result.moves;
+      }
+    }
+
+    if (failure) {
+      reportRandomStateError(failure);
+      // Explicit fallback to the legacy generator.
+      const count = Math.min(20, Math.max(1, moveCount || 20));
+      const { quarterMoves } = generateSolvableScramble(count);
+      prepareSolvedCube();
+      const done = await runScrambleSequence(quarterMoves);
+      return done;
+    }
+
+    // Apply the validated random-state scramble.
+    prepareSolvedCube();
+    const quarterMoves = validatedMoves.map((m) => ({
+      axis: m.axis,
+      layer: m.layer,
+      dir: m.dir,
+      quarters: m.quarters || 1
+    }));
+    const done = await runScrambleSequence(quarterMoves);
+    // Restore status label.
+    try {
+      if (dom.statusTextEl) dom.statusTextEl.textContent = 'Ready';
+      if (dom.navStatusTextEl) dom.navStatusTextEl.textContent = 'Ready';
+    } catch (e) { /* ignore */ }
+    return done;
+  } finally {
+    // Always release the busy lock, after the scramble sequence has finished
+    // (or after any error), so the app can never stay permanently busy.
+    state.isBusy = false;
+  }
 }
 
 // Compatibility aliases.

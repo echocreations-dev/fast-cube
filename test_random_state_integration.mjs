@@ -302,8 +302,11 @@ const { state } = stateMod;
 terminateWorker();
 setWorkerFactory(() => new GoodWorker());
 await initializeWorker();
-const done = await actionsMod.scrambleCubeRandomState(20);
+const donePromise = actionsMod.scrambleCubeRandomState(20);
+assert.equal(state.isBusy, true, 'isBusy is true while the scramble runs');
+const done = await donePromise;
 assert.equal(done, true);
+assert.equal(state.isBusy, false, 'isBusy is false after a successful random-state scramble');
 assert.deepEqual(state.currentSession.scrambleNotations, ['U', 'R']);
 
 // --- 9. Invalid notation never reaches execution path ---
@@ -326,6 +329,7 @@ const invalidDone = await actionsMod.scrambleCubeRandomState(20);
 assert.equal(invalidDone, true);
 // Fallback scramble was used, not the invalid token; and no 'X' reached session.
 assert.ok(!state.currentSession.scrambleNotations.includes('X'), 'invalid token did not reach execution path');
+assert.equal(state.isBusy, false, 'isBusy is false after invalid notation fallback');
 
 // --- 10. Worker init failure triggers explicit legacy fallback ---
 terminateWorker();
@@ -342,5 +346,23 @@ const fallbackDone = await actionsMod.scrambleCubeRandomState(20);
 assert.equal(fallbackDone, true);
 assert.equal(getWorkerStatus(), 'error');
 assert.ok(state.currentSession.scrambleNotations.length > 0, 'legacy fallback produced a scramble');
+assert.equal(state.isBusy, false, 'isBusy is false after init-failure fallback');
+
+// --- 11. isBusy is reset even when the operation throws ---
+// A failing Worker forces the fallback path. The move count object throws when
+// the fallback converts it to a number, so the operation rejects.
+terminateWorker();
+setWorkerFactory(() => new FailInitWorker());
+state.currentSession.scrambleNotations = [];
+const throwingMoveCount = { valueOf() { throw new Error('moveCount boom'); } };
+let operationThrew = false;
+try {
+  await actionsMod.scrambleCubeRandomState(throwingMoveCount);
+} catch (e) {
+  operationThrew = true;
+  assert.match(e.message, /moveCount boom/);
+}
+assert.equal(operationThrew, true, 'operation threw an error');
+assert.equal(state.isBusy, false, 'isBusy is false after the operation throws');
 
 console.log('PASS: random-state integration (all checks)');
