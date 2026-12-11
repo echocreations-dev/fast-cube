@@ -114,6 +114,25 @@ function renderStageTrack(stages) {
   });
 }
 
+export function runHudChipSteps(idx, solutionMoves) {
+  const profile = SPEED_PROFILES[state.speedMode];
+  solutionMoves.slice(0, idx + 1).forEach((stepMove) => {
+    enqueueMove(
+      {
+        axis: stepMove.axis,
+        layer: stepMove.layer,
+        dir: stepMove.dir,
+        quarters: stepMove.quarters || 1,
+        duration: idx === 0 ? profile.manualTurnMs : profile.solveTurnMs,
+        pauseAfter: idx === 0 ? 0 : profile.solvePauseMs,
+        source: 'solve',
+        whole: !!stepMove.whole
+      },
+      true
+    );
+  });
+}
+
 export function renderSmartSuggestions() {
   const solved = isCubeSolved();
   // While a solution runs, count down the plan that is actually executing.
@@ -265,22 +284,7 @@ export function renderSmartSuggestions() {
         startTimer();
         playStart();
       }
-      const profile = SPEED_PROFILES[state.speedMode];
-      solutionMoves.slice(0, idx + 1).forEach((stepMove) => {
-        enqueueMove(
-          {
-            axis: stepMove.axis,
-            layer: stepMove.layer,
-            dir: stepMove.dir,
-            quarters: stepMove.quarters || 1,
-            duration: idx === 0 ? profile.manualTurnMs : profile.solveTurnMs,
-            pauseAfter: idx === 0 ? 0 : profile.solvePauseMs,
-            source: 'solve',
-            whole: !!stepMove.whole
-          },
-          true
-        );
-      });
+      runHudChipSteps(idx, solutionMoves);
     });
 
     dom.smartStepsRowEl.appendChild(chip);

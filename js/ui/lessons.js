@@ -195,12 +195,12 @@ export async function goToLessonStage(idx) {
   renderLessonWorkspace();
 }
 
-export function demoLessonStage() {
-  if (!state.lessonMode) return;
+export function demoLessonStage(algOverride) {
   if (state.isBusy || state.isSequenceRunning) return;
-  const stage = CURRICULA.CFOP.stages[state.lessonStage];
+  if (!algOverride && !state.lessonMode) return;
+  const alg = algOverride || CURRICULA.CFOP.stages[state.lessonStage].formula;
   if (state.autoRotate) setAutoRotate(false);
-  const moves = parseAlgorithmString(stage.formula);
+  const moves = parseAlgorithmString(alg);
   const profile = SPEED_PROFILES[state.speedMode];
   moves.forEach((m) => {
     enqueueMove(

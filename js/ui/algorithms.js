@@ -9,6 +9,27 @@ import { parseAlgorithmString } from '../core/notation.js';
 import { enqueueMove } from '../core/turns.js';
 import { setAutoRotate } from './autorotate.js';
 
+export function runAlgorithm(item) {
+  if (state.isBusy || state.isSequenceRunning) return;
+  const moves = parseAlgorithmString(item.alg);
+  const profile = SPEED_PROFILES[state.speedMode];
+  moves.forEach((m) => {
+    enqueueMove(
+      {
+        axis: m.axis,
+        layer: m.layer,
+        dir: m.dir,
+        quarters: m.quarters || 1,
+        duration: profile.solveTurnMs,
+        pauseAfter: profile.solvePauseMs,
+        source: 'solve',
+        whole: !!m.whole
+      },
+      true
+    );
+  });
+}
+
 export function renderAlgorithmLibrary() {
   dom.algoLibraryListEl.innerHTML = '';
   let currentGroup = '';
@@ -47,22 +68,7 @@ export function renderAlgorithmLibrary() {
         dom.btnToggleLogs.classList.remove('is-active');
       }
 
-      const moves = parseAlgorithmString(item.alg);
-      const profile = SPEED_PROFILES[state.speedMode];
-      moves.forEach((m) => {
-        enqueueMove(
-          {
-            axis: m.axis,
-            layer: m.layer,
-            dir: m.dir,
-            duration: profile.solveTurnMs,
-            pauseAfter: profile.solvePauseMs,
-                          source: 'solve',
-              whole: !!m.whole
-            },
-          true
-        );
-      });
+      runAlgorithm(item);
     });
 
     dom.algoLibraryListEl.appendChild(card);

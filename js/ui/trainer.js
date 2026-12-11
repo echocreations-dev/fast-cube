@@ -32,7 +32,7 @@ function toggleLearned(id) {
   renderTrainer();
 }
 
-function setupCase(item) {
+export function setupCase(item) {
   if (state.isBusy || state.isSequenceRunning) return;
   if (state.autoRotate) setAutoRotate(false);
   // Start a fresh session so setup moves are not appended to a previous scramble.
@@ -65,7 +65,7 @@ function setupCase(item) {
   });
 }
 
-function runCase(item) {
+export function runCase(item) {
   if (state.isBusy || state.isSequenceRunning) return;
   if (state.autoRotate) setAutoRotate(false);
 
