@@ -13,6 +13,13 @@ import { resetLiveSession } from '../ui/logs.js';
 import { setAutoRotate } from '../ui/autorotate.js';
 import { startTimer, resetTimer } from '../core/timer.js';
 import { playStart } from '../core/sound.js';
+import { dom } from '../core/dom.js';
+import {
+  initializeWorker as initializeRandomStateWorker,
+  requestScramble as requestRandomStateScramble,
+  validateScrambleNotation,
+  getWorkerStatus as getRandomStateStatus
+} from '../core/wcaRandomState.js';
 
 export function generateWCAScramble(moveCount = 20) {
   const faces = [
@@ -91,7 +98,8 @@ async function runScrambleSequence(quarterMoves) {
         duration: profile.scrambleTurnMs,
         pauseAfter: profile.scramblePauseMs,
         source: 'scramble',
-        instant: true
+        instant: true,
+        whole: !!m.whole
       },
       true
     );
@@ -179,7 +187,8 @@ export async function executeAcademicSolution(maxSteps = null) {
         duration: profile.solveTurnMs,
         pauseAfter: profile.solvePauseMs,
         source: 'solve',
-        fromPlan: true
+        fromPlan: true,
+        whole: !!m.whole
       },
       true
     );
@@ -228,7 +237,8 @@ export function undoLastMove() {
       dir: -lastMove.dir,
       duration: profile.manualTurnMs,
       pauseAfter: 0,
-      source: 'undo'
+      source: 'undo',
+      whole: !!lastMove.whole
     },
     false
   );
@@ -256,9 +266,107 @@ export function executeNotationMove(notation) {
         quarters: m.quarters || 1,
         duration: profile.manualTurnMs,
         pauseAfter: 0,
-        source: 'solve'
+        source: 'solve',
+        whole: !!m.whole
       },
       true
     );
   });
 }
+
+
+/**
+ * Random-state scramble using the vendored cube-solver worker.
+ *
+ * The legacy random-move generator (generateWCAScramble / scrambleCube) stays
+ * available as an explicit fallback. On any failure the error is reported
+ * clearly (console + status pill) and the fallback is used; we never silently
+ * swallow a failure.
+ */
+function reportRandomStateError(error) {
+  const message = (error && (error.message || String(error))) || 'Unknown error';
+  console.error('[random-state scramble] generation failed:', message);
+  try {
+    if (dom.statusTextEl) dom.statusTextEl.textContent = 'Scramble failed — using fallback';
+    if (dom.navStatusTextEl) dom.navStatusTextEl.textContent = 'Scramble failed — using fallback';
+  } catch (e) { /* ignore */ }
+}
+
+export async function scrambleCubeRandomState(moveCount = 20) {
+  if (state.isBusy || state.isSequenceRunning) return false;
+  state.isBusy = true;
+
+  let notation = null;
+  let failure = null;
+
+  // Phase 1: initialize the worker if needed (never on the UI thread).
+  if (getRandomStateStatus() !== 'ready') {
+    try {
+      if (dom.statusTextEl) dom.statusTextEl.textContent = 'Initializing generator...';
+      if (dom.navStatusTextEl) dom.navStatusTextEl.textContent = 'Initializing generator...';
+      await initializeRandomStateWorker();
+    } catch (err) {
+      failure = err;
+    }
+  }
+
+  // Phase 2: generate a scramble.
+  if (!failure) {
+    try {
+      if (dom.statusTextEl) dom.statusTextEl.textContent = 'Generating scramble...';
+      if (dom.navStatusTextEl) dom.navStatusTextEl.textContent = 'Generating scramble...';
+      notation = await requestRandomStateScramble();
+    } catch (err) {
+      failure = err;
+    }
+  }
+
+  // Phase 3: strict validation before touching the cube.
+  let validatedMoves = null;
+  if (notation && !failure) {
+    const result = validateScrambleNotation(notation);
+    if (!result.valid) {
+      failure = new Error(result.reason || 'Invalid scramble notation');
+    } else {
+      validatedMoves = result.moves;
+    }
+  }
+
+  if (failure) {
+    reportRandomStateError(failure);
+    // Explicit fallback to the legacy generator.
+    const count = Math.min(20, Math.max(1, moveCount || 20));
+    const { quarterMoves } = generateSolvableScramble(count);
+    prepareSolvedCube();
+    const done = await runScrambleSequence(quarterMoves);
+    if (done) {
+      invalidateSolution();
+      ensureSolution();
+    }
+    return done;
+  }
+
+  // Apply the validated random-state scramble.
+  prepareSolvedCube();
+  const quarterMoves = validatedMoves.map((m) => ({
+    axis: m.axis,
+    layer: m.layer,
+    dir: m.dir,
+    quarters: m.quarters || 1
+  }));
+  const done = await runScrambleSequence(quarterMoves);
+  if (done) {
+    invalidateSolution();
+    ensureSolution();
+  }
+  // Restore status label.
+  try {
+    if (dom.statusTextEl) dom.statusTextEl.textContent = 'Ready';
+    if (dom.navStatusTextEl) dom.navStatusTextEl.textContent = 'Ready';
+  } catch (e) { /* ignore */ }
+  return done;
+}
+
+// Compatibility aliases.
+export const scrambleWithRandomState = scrambleCubeRandomState;
+export const scrambleCubeWithRandomState = scrambleCubeRandomState;

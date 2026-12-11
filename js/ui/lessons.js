@@ -64,22 +64,7 @@ export function renderCfopLessons() {
         if (window.innerWidth <= 860) {
           dom.sidebarEl.classList.add('is-collapsed');
         }
-        const moves = parseAlgorithmString(item.alg);
-        const profile = SPEED_PROFILES[state.speedMode];
-        moves.forEach((m) => {
-          enqueueMove(
-            {
-              axis: m.axis,
-              layer: m.layer,
-              dir: m.dir,
-              quarters: m.quarters || 1,
-              duration: profile.solveTurnMs,
-              pauseAfter: profile.solvePauseMs,
-              source: 'solve'
-            },
-            true
-          );
-        });
+        runLessonDemo(item.alg);
       });
     }
 
@@ -194,12 +179,9 @@ export async function goToLessonStage(idx) {
   renderLessonWorkspace();
 }
 
-export function demoLessonStage() {
-  if (!state.lessonMode) return;
+export function runLessonDemo(alg) {
   if (state.isBusy || state.isSequenceRunning) return;
-  const stage = CURRICULA.CFOP.stages[state.lessonStage];
-  if (state.autoRotate) setAutoRotate(false);
-  const moves = parseAlgorithmString(stage.formula);
+  const moves = parseAlgorithmString(alg);
   const profile = SPEED_PROFILES[state.speedMode];
   moves.forEach((m) => {
     enqueueMove(
@@ -210,11 +192,20 @@ export function demoLessonStage() {
         quarters: m.quarters || 1,
         duration: profile.solveTurnMs,
         pauseAfter: profile.solvePauseMs,
-        source: 'solve'
+        source: 'solve',
+        whole: !!m.whole
       },
       true
     );
   });
+}
+
+export function demoLessonStage(algOverride) {
+  if (state.isBusy || state.isSequenceRunning) return;
+  if (!algOverride && !state.lessonMode) return;
+  const alg = algOverride || CURRICULA.CFOP.stages[state.lessonStage].formula;
+  if (state.autoRotate) setAutoRotate(false);
+  runLessonDemo(alg);
 }
 
 export function stopLessonMode() {

@@ -27,6 +27,7 @@ export function enqueueMove(move, recordHistory = true) {
     source: move.source || 'solve',
     instant: !!move.instant,
     fromPlan: !!move.fromPlan,
+    whole: !!move.whole,
     recordHistory
   });
 }
