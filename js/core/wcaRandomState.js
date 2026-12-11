@@ -16,12 +16,24 @@ const STATUS = {
   ERROR: 'error'
 };
 
+// Observed bundle initialization is roughly 20s; keep a safe margin.
+export const INIT_TIMEOUT_MS = 30000;
+export const SCRAMBLE_TIMEOUT_MS = 20000;
+
 let worker = null;
 let workerFactory = null;
 let status = STATUS.IDLE;
 let initPromise = null;
 let requestId = 0;
 const pending = new Map();
+
+let initTimeoutMs = INIT_TIMEOUT_MS;
+let scrambleTimeoutMs = SCRAMBLE_TIMEOUT_MS;
+
+export function setWorkerTimeouts(timeouts) {
+  if (timeouts && typeof timeouts.init === 'number') initTimeoutMs = timeouts.init;
+  if (timeouts && typeof timeouts.scramble === 'number') scrambleTimeoutMs = timeouts.scramble;
+}
 
 // Strict token pattern: a single face turn, optionally prime or double.
 const TOKEN_PATTERN = /^[UDRLFB](?:'|2)?$/;
@@ -59,13 +71,30 @@ function setStatus(next) {
   }
 }
 
+function clearTimer(cb) {
+  if (cb && cb.timer) {
+    try { clearTimeout(cb.timer); } catch (e) { /* ignore */ }
+    cb.timer = null;
+  }
+}
+
+function rejectAllPending(message) {
+  const entries = Array.from(pending.entries());
+  pending.clear();
+  for (const [, cb] of entries) {
+    clearTimer(cb);
+    try { cb.reject(new Error(message)); } catch (e) { /* ignore */ }
+  }
+}
+
 function ensureWorker() {
   if (worker) return worker;
   worker = getFactory()();
   worker.onmessage = function (event) {
     const msg = (event && event.data) || {};
     const cb = pending.get(msg.id);
-    if (!cb) return;
+    if (!cb) return; // stale or already handled
+    clearTimer(cb);
     pending.delete(msg.id);
     if (msg.type === 'result') {
       cb.resolve(msg.notation);
@@ -76,12 +105,15 @@ function ensureWorker() {
     }
   };
   worker.onerror = function (err) {
-    setStatus(STATUS.ERROR);
+    const failed = worker;
     const message = (err && (err.message || err.toString())) || 'Worker crashed';
-    for (const [id, cb] of pending) {
-      cb.reject(new Error(message));
-      pending.delete(id);
+    if (failed) {
+      try { failed.terminate(); } catch (e) { /* ignore */ }
     }
+    worker = null;
+    initPromise = null;
+    rejectAllPending(message);
+    setStatus(STATUS.ERROR);
   };
   return worker;
 }
@@ -96,11 +128,41 @@ function send(type) {
       return;
     }
     const id = ++requestId;
-    pending.set(id, { resolve: resolve, reject: reject });
+    const timeoutMs = type === 'init' ? initTimeoutMs : scrambleTimeoutMs;
+    const timer = setTimeout(function () {
+      const cb = pending.get(id);
+      const message = type === 'init'
+        ? 'Worker initialization timed out'
+        : 'Worker scramble generation timed out';
+      // Discard the unresponsive worker.
+      const failed = worker;
+      worker = null;
+      initPromise = null;
+      if (failed) {
+        try { failed.onmessage = null; } catch (e) { /* ignore */ }
+        try { failed.onerror = null; } catch (e) { /* ignore */ }
+        try { failed.terminate(); } catch (e) { /* ignore */ }
+      }
+      // Reject the timed-out request.
+      if (cb) {
+        clearTimer(cb);
+        pending.delete(id);
+        try { cb.reject(new Error(message)); } catch (e) { /* ignore */ }
+      }
+      // Clear any other pending requests and timers.
+      rejectAllPending(message);
+      setStatus(STATUS.ERROR);
+    }, timeoutMs);
+
+    pending.set(id, { resolve: resolve, reject: reject, timer: timer });
     try {
       w.postMessage({ id: id, type: type });
     } catch (err) {
-      pending.delete(id);
+      const cb = pending.get(id);
+      if (cb) {
+        clearTimer(cb);
+        pending.delete(id);
+      }
       reject(err);
     }
   });
@@ -149,11 +211,15 @@ export const requestRandomStateScramble = requestScramble;
 export const getRandomStateStatus = getWorkerStatus;
 
 export function terminateWorker() {
-  if (worker) {
-    try { worker.terminate(); } catch (e) { /* ignore */ }
-    worker = null;
-  }
+  const current = worker;
+  worker = null;
   initPromise = null;
+  if (current) {
+    try { current.onmessage = null; } catch (e) { /* ignore */ }
+    try { current.onerror = null; } catch (e) { /* ignore */ }
+    try { current.terminate(); } catch (e) { /* ignore */ }
+  }
+  rejectAllPending('Worker terminated');
   setStatus(STATUS.IDLE);
 }
 
@@ -208,12 +274,13 @@ export function validateScrambleNotation(input) {
     if (!move || move.whole || move.layer === null || move.layer === undefined) {
       return { valid: false, tokens: tokens, moves: [], reason: 'token is not a single face turn: ' + tokens[i] };
     }
-    // Ensure axis/layer/dir are present.
-    if (typeof move.axis !== 'string' || (move.layer !== 1 && move.layer !== -1 && move.layer !== 0)) {
-      // layer 0 would be a slice; reject for random-state face turns
-      if (move.layer === 0) {
-        return { valid: false, tokens: tokens, moves: [], reason: 'slice move is not allowed: ' + tokens[i] };
-      }
+    // Reject slices (layer 0) and any non face-layer value.
+    if (move.layer === 0) {
+      return { valid: false, tokens: tokens, moves: [], reason: 'slice move is not allowed: ' + tokens[i] };
+    }
+    // Ensure required fields present.
+    if (typeof move.axis !== 'string') {
+      return { valid: false, tokens: tokens, moves: [], reason: 'token is not a single face turn: ' + tokens[i] };
     }
     moves.push(move);
   }

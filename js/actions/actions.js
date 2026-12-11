@@ -339,10 +339,6 @@ export async function scrambleCubeRandomState(moveCount = 20) {
     const { quarterMoves } = generateSolvableScramble(count);
     prepareSolvedCube();
     const done = await runScrambleSequence(quarterMoves);
-    if (done) {
-      invalidateSolution();
-      ensureSolution();
-    }
     return done;
   }
 
@@ -355,10 +351,6 @@ export async function scrambleCubeRandomState(moveCount = 20) {
     quarters: m.quarters || 1
   }));
   const done = await runScrambleSequence(quarterMoves);
-  if (done) {
-    invalidateSolution();
-    ensureSolution();
-  }
   // Restore status label.
   try {
     if (dom.statusTextEl) dom.statusTextEl.textContent = 'Ready';
