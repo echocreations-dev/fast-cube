@@ -35,7 +35,7 @@ export function loadSettings() {
   if (!saved || typeof saved !== 'object') return {};
   return {
     method: ['CFOP', 'LBL', 'ROUX'].includes(saved.method) ? saved.method : null,
-    speedMode: ['slow', 'medium'].includes(saved.speedMode) ? saved.speedMode : null,
+    speedMode: ['slow', 'medium', 'fast'].includes(saved.speedMode) ? saved.speedMode : null,
     autoRotate: typeof saved.autoRotate === 'boolean' ? saved.autoRotate : null,
     sound: typeof saved.sound === 'boolean' ? saved.sound : null,
     freeSolve: typeof saved.freeSolve === 'boolean' ? saved.freeSolve : null,

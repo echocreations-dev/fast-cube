@@ -39,6 +39,10 @@ export const dom = {
   smartAlgoDescEl: document.getElementById('smart-algo-desc'),
   smartAlgoFormulaEl: document.getElementById('smart-algo-formula'),
   smartStepsRowEl: document.getElementById('smart-steps-row'),
+  smartStageRowEl: document.getElementById('smart-stage-row'),
+  manualScrambleFormEl: document.getElementById('manual-scramble-form'),
+  manualScrambleInputEl: document.getElementById('manual-scramble-input'),
+  btnApplyScramble: document.getElementById('btn-apply-scramble'),
   btnSmartSolve: document.getElementById('btn-smart-solve'),
 
   btnScramble: document.getElementById('btn-scramble'),

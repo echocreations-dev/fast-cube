@@ -6,7 +6,8 @@ import { dom } from '../core/dom.js';
 import { CURRICULA } from '../config/curricula.js';
 import { SPEED_PROFILES } from '../config/speed.js';
 import { describeMove } from '../core/notation.js';
-import { isCubeSolved, evaluateStageCompletion, getOptimizedSolutionMoves } from '../core/solver.js';
+import { isCubeSolved, evaluateStageCompletion, getOptimizedSolutionMoves, getSolutionStages } from '../core/solver.js';
+import { executeAcademicSolution } from '../actions/actions.js';
 import { update3DGuideHalo } from '../scene/guide.js';
 import { enqueueMove } from '../core/turns.js';
 import { setAutoRotate } from './autorotate.js';
@@ -75,6 +76,44 @@ function renderFreeHud() {
   });
 }
 
+/**
+ * Stage track: one chip per CFOP stage that is still ahead. A tap plays the
+ * moves before that stage, so the learner solves that stage on their own.
+ */
+function renderStageTrack(stages) {
+  dom.smartStageRowEl.innerHTML = '';
+  let offset = 0;
+  stages.forEach((stage) => {
+    const start = offset;
+    offset += stage.moves.length;
+    if (stage.moves.length === 0) return;
+
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'smart-stage-chip';
+    chip.disabled = state.isBusy || state.isSequenceRunning || start === 0;
+    chip.title = start === 0
+      ? `${stage.name} is next — solve it yourself`
+      : `Play the moves before ${stage.name}, then solve ${stage.name}`;
+    chip.innerHTML = `
+      <span class="smart-stage-name">${stage.name}</span>
+      <span class="smart-stage-count">${stage.moves.length}</span>
+    `;
+
+    chip.addEventListener('click', () => {
+      if (state.isBusy || state.isSequenceRunning) return;
+      if (state.autoRotate) setAutoRotate(false);
+      if (!state.timerRunning) {
+        startTimer();
+        playStart();
+      }
+      executeAcademicSolution(start);
+    });
+
+    dom.smartStageRowEl.appendChild(chip);
+  });
+}
+
 export function renderSmartSuggestions() {
   const solved = isCubeSolved();
   // While a solution runs, count down the plan that is actually executing.
@@ -97,6 +136,7 @@ export function renderSmartSuggestions() {
 
   const allNotationBtns = document.querySelectorAll('.notation-btn');
   allNotationBtns.forEach((btn) => btn.classList.remove('is-suggested'));
+  dom.smartStageRowEl.innerHTML = '';
 
   if (state.sequenceMode === 'scrambling') {
     dom.smartAiBadgeEl.classList.remove('is-free');
@@ -191,6 +231,8 @@ export function renderSmartSuggestions() {
     `;
     return;
   }
+
+  renderStageTrack(getSolutionStages() || []);
 
   const firstMove = solutionMoves[0];
   const firstInfo = describeMove(firstMove);

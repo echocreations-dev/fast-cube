@@ -24,12 +24,14 @@ import { resetLiveSession, updateSolveLogsUI } from './ui/logs.js';
 import { setAutoRotate } from './ui/autorotate.js';
 import {
   scrambleCube,
+  scrambleFromNotations,
   executeAcademicSolution,
   resetCube,
   undoLastMove,
   executeNotationMove
 } from './actions/actions.js';
 import { getOptimizedSolutionMoves } from './core/solver.js';
+import { getSolutionForNotations } from './core/cfopSolver.js';
 import { initPointerControls } from './interaction/pointer.js';
 import { handleResize, startRenderLoop, watchResize } from './scene/loop.js';
 import { initPWA } from './core/pwa.js';
@@ -286,6 +288,41 @@ dom.btnSidebarScramble.addEventListener('click', () => {
   startScramble();
   // On phones, close the drawer so the cube and the scramble are visible.
   if (window.innerWidth <= 860) dom.sidebarEl.classList.add('is-collapsed');
+});
+
+/* Manual scramble: the user pastes a scramble from a WCA sheet. */
+function applyManualScramble() {
+  if (state.isBusy || state.isSequenceRunning) return;
+
+  const raw = (dom.manualScrambleInputEl.value || '').trim();
+  if (!raw) {
+    showCopyToast('Type a scramble first');
+    return;
+  }
+
+  const notations = raw.replace(/[′’]/g, "'").replace(/\s+/g, ' ').split(' ');
+  const valid =
+    notations.length <= 25 && notations.every((token) => /^[UDLRFB](2|')?$/.test(token));
+  if (!valid) {
+    showCopyToast("Use U D L R F B only, with ' or 2");
+    return;
+  }
+
+  if (!getSolutionForNotations(notations)) {
+    showCopyToast('No academic solution for this scramble');
+    return;
+  }
+
+  scrambleFromNotations(notations).then((done) => {
+    if (done) showCopyToast(`Scramble applied · ${notations.length} moves`);
+  });
+
+  if (window.innerWidth <= 860) dom.sidebarEl.classList.add('is-collapsed');
+}
+
+dom.manualScrambleFormEl.addEventListener('submit', (event) => {
+  event.preventDefault();
+  applyManualScramble();
 });
 
 dom.btnUndo.addEventListener('click', () => undoLastMove());

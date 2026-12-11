@@ -259,6 +259,18 @@
                 </svg>
                 <span>Scramble</span>
               </button>
+              <form class="sidebar-scramble-form" id="manual-scramble-form">
+                <input
+                  type="text"
+                  class="sidebar-scramble-input"
+                  id="manual-scramble-input"
+                  placeholder="Paste a scramble · R U R' F2"
+                  aria-label="Manual WCA scramble"
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+                <button type="submit" class="sidebar-scramble-apply" id="btn-apply-scramble" title="Apply this scramble">Apply</button>
+              </form>
               <div class="status-pill" id="status-pill" role="status" aria-live="polite" title="Cube Status">
                 <span class="status-dot"></span>
                 <span class="status-text" id="status-text">Ready</span>
@@ -301,6 +313,9 @@
           <div class="smart-steps-row" id="smart-steps-row" role="group" aria-label="Academic Algorithm Steps">
             <!-- Populated dynamically -->
           </div>
+
+          <!-- Stage track: tap a stage to play the moves before it -->
+          <div class="smart-stage-row" id="smart-stage-row" role="group" aria-label="CFOP stages"></div>
         </div>
 
         <div id="canvas-container"></div>

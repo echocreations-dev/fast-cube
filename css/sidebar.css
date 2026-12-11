@@ -317,6 +317,62 @@
   height: 13px;
 }
 
+/* Manual scramble: paste a WCA scramble and apply it. */
+.sidebar-scramble-form {
+  display: flex;
+  gap: 6px;
+}
+
+.sidebar-scramble-input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.82);
+  color: var(--text-primary);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.sidebar-scramble-input::placeholder {
+  font-family: inherit;
+  font-weight: 500;
+  color: var(--text-secondary);
+  opacity: 0.75;
+}
+
+.sidebar-scramble-input:focus {
+  outline: none;
+  border-color: rgba(47, 124, 246, 0.6);
+  box-shadow: 0 0 0 2px rgba(47, 124, 246, 0.16);
+}
+
+.sidebar-scramble-apply {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(47, 124, 246, 0.35);
+  background: linear-gradient(135deg, #2f7cf6 0%, #4f46e5 100%);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+}
+
+.sidebar-scramble-apply:hover {
+  box-shadow: 0 4px 12px -3px rgba(47, 124, 246, 0.45);
+}
+
+.sidebar-scramble-apply:active {
+  transform: scale(0.96);
+}
+
 .status-pill {
   display: flex;
   align-items: center;

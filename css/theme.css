@@ -482,3 +482,25 @@
     box-shadow: 0 0 36px rgba(0, 0, 0, 0.6);
   }
 }
+
+:root[data-theme='dark'] .smart-stage-chip {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: var(--text-primary);
+}
+
+:root[data-theme='dark'] .smart-stage-chip:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(77, 147, 255, 0.6);
+}
+
+:root[data-theme='dark'] .smart-stage-count {
+  color: var(--theme-accent-text);
+  background: rgba(77, 147, 255, 0.18);
+}
+
+:root[data-theme='dark'] .sidebar-scramble-input {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: var(--text-primary);
+}

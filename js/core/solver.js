@@ -3,7 +3,7 @@
  */
 import { cubies } from '../scene/cube.js';
 import { state } from './state.js';
-import { getCfopSolutionMoves } from './cfopSolver.js';
+import { getCfopSolutionMoves, getCfopSolutionStages } from './cfopSolver.js';
 
 export function isCubieSolved(c) {
   const init = c.userData.initialGrid;
@@ -67,6 +67,14 @@ export function evaluateStageCompletion() {
   const sbDone = fbDone && cubies.filter((c) => c.userData.initialGrid.x === 1 && c.userData.initialGrid.y <= 0).every(isCubieSolved);
   const cmllDone = sbDone && cubies.filter((c) => c.userData.initialGrid.y === 1 && Math.abs(c.userData.initialGrid.x) === 1 && Math.abs(c.userData.initialGrid.z) === 1).every(isCubieSolved);
   return [fbDone, sbDone, cmllDone, pllDone];
+}
+
+/**
+ * The same solution split into CFOP stages, so the learner can train one
+ * stage at a time. Returns null when no solution is available.
+ */
+export function getSolutionStages() {
+  return getCfopSolutionStages();
 }
 
 export function getOptimizedSolutionMoves() {

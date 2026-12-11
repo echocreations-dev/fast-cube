@@ -68,18 +68,8 @@ function generateSolvableScramble(count) {
   return candidate;
 }
 
-export async function scrambleCube(moveCount = 20) {
-  if (state.isBusy || state.isSequenceRunning) return false;
-
-  // A WCA scramble always starts from a solved cube. Reset first when needed so
-  // move history and the live session never accumulate across scrambles (which
-  // previously made the reported scramble/solution counts grow past 20).
-  if (!isCubeSolved()) {
-    resetCube();
-  } else {
-    state.moveHistory = [];
-  }
-
+// Runs a scramble from a solved cube, one instant turn after another.
+async function runScrambleSequence(quarterMoves) {
   const token = ++state.sequenceToken;
   state.isSequenceRunning = true;
   state.sequenceMode = 'scrambling';
@@ -91,8 +81,6 @@ export async function scrambleCube(moveCount = 20) {
   const profile = SPEED_PROFILES[state.speedMode];
   setRotatingStatus(true);
 
-  const count = Math.min(20, Math.max(1, moveCount || 20));
-  const { quarterMoves } = generateSolvableScramble(count);
   quarterMoves.forEach((m) => {
     enqueueMove(
       {
@@ -116,6 +104,49 @@ export async function scrambleCube(moveCount = 20) {
     setRotatingStatus(false);
   }
   return completed;
+}
+
+// A scramble always starts from a solved cube. Reset first when needed so move
+// history and the live session never accumulate across scrambles (which
+// previously made the reported scramble/solution counts grow past 20).
+function prepareSolvedCube() {
+  if (!isCubeSolved()) {
+    resetCube();
+  } else {
+    state.moveHistory = [];
+  }
+}
+
+export async function scrambleCube(moveCount = 20) {
+  if (state.isBusy || state.isSequenceRunning) return false;
+
+  prepareSolvedCube();
+
+  const count = Math.min(20, Math.max(1, moveCount || 20));
+  const { quarterMoves } = generateSolvableScramble(count);
+  return runScrambleSequence(quarterMoves);
+}
+
+/**
+ * Scramble with a scramble the user typed (for example from a WCA sheet).
+ * Takes WCA notation strings and returns false when they cannot be applied.
+ */
+export async function scrambleFromNotations(notations) {
+  if (state.isBusy || state.isSequenceRunning) return false;
+
+  const quarterMoves = [];
+  for (const token of notations) {
+    const parsed = parseAlgorithmString(token);
+    // Only single face turns are valid here (no whole-cube rotations).
+    if (parsed.length !== 1) return false;
+    const move = parsed[0];
+    if (move.whole || !move.layer) return false;
+    quarterMoves.push({ ...move, quarters: move.quarters || 1 });
+  }
+  if (!quarterMoves.length) return false;
+
+  prepareSolvedCube();
+  return runScrambleSequence(quarterMoves);
 }
 
 export async function executeAcademicSolution(maxSteps = null) {

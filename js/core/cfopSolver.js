@@ -62,22 +62,32 @@ function solveFromNotations(moves) {
       return null;
     }
 
-    const notationList = [];
-    cross.forEach((step) => {
-      if (Array.isArray(step)) notationList.push(...step);
-      else if (step) notationList.push(step);
-    });
-    f2l.forEach((step) => {
-      if (Array.isArray(step)) notationList.push(...step);
-      else if (step) notationList.push(step);
-    });
-    if (Array.isArray(oll)) notationList.push(...oll);
-    if (Array.isArray(pll)) notationList.push(...pll);
+    const flatten = (steps) => {
+      const out = [];
+      steps.forEach((step) => {
+        if (Array.isArray(step)) out.push(...step);
+        else if (step) out.push(step);
+      });
+      return out;
+    };
 
-    // The rule-based solver can emit repeats such as U U. Merge them into U2
-    // so the step count and the animation use the shortest clean sequence.
-    const parsed = parseAlgorithmString(compressNotations(notationList).join(' '));
-    result = parsed.length ? parsed : null;
+    // Each CFOP stage gets its own clean move list. The stages are shown in
+    // the HUD so a learner can train one stage at a time.
+    const toStageMoves = (list) => {
+      if (!list.length) return [];
+      // The rule-based solver can emit repeats such as U U. Merge them into U2
+      // so the step count and the animation use the shortest clean sequence.
+      return parseAlgorithmString(compressNotations(list).join(' '));
+    };
+
+    const stages = [
+      { key: 'cross', name: 'Cross', moves: toStageMoves(flatten(cross)) },
+      { key: 'f2l', name: 'F2L', moves: toStageMoves(flatten(f2l)) },
+      { key: 'oll', name: 'OLL', moves: toStageMoves(Array.isArray(oll) ? oll.slice() : oll ? [oll] : []) },
+      { key: 'pll', name: 'PLL', moves: toStageMoves(Array.isArray(pll) ? pll.slice() : pll ? [pll] : []) }
+    ];
+    const moves = stages.flatMap((stage) => stage.moves);
+    result = moves.length ? { moves, stages } : null;
   } catch (err) {
     result = null;
   }
@@ -90,10 +100,15 @@ function solveFromNotations(moves) {
  * Takes WCA notation strings and returns moves, or null when the solver fails.
  */
 export function getSolutionForNotations(notations) {
-  return solveFromNotations(notations);
+  const solved = solveFromNotations(notations);
+  return solved ? solved.moves : null;
 }
 
-export function getCfopSolutionMoves() {
+/**
+ * Full solution for the current cube: the flat move list plus the same moves
+ * split into CFOP stages (Cross, F2L, OLL, PLL).
+ */
+export function getCfopSolution() {
   const key = stateKey();
   if (key === cachedKey) return cachedValue;
 
@@ -102,4 +117,14 @@ export function getCfopSolutionMoves() {
   cachedKey = key;
   cachedValue = result;
   return result;
+}
+
+export function getCfopSolutionMoves() {
+  const solution = getCfopSolution();
+  return solution ? solution.moves : null;
+}
+
+export function getCfopSolutionStages() {
+  const solution = getCfopSolution();
+  return solution ? solution.stages : null;
 }
