@@ -282,19 +282,30 @@ export function executeNotationMove(notation) {
  * available as an explicit fallback. On any failure the error is reported
  * clearly (console + status pill) and the fallback is used; we never silently
  * swallow a failure.
+ *
+ * An optional seed ("{ seed }" as the second argument) makes the scramble
+ * reproducible. A seeded failure is reported and returned as a failure: the
+ * legacy fallback is never used for it, because random moves would break the
+ * reproducibility contract.
  */
-function reportRandomStateError(error) {
+function reportRandomStateError(error, seeded) {
   const message = (error && (error.message || String(error))) || 'Unknown error';
   console.error('[random-state scramble] generation failed:', message);
+  const label = seeded ? 'Seeded scramble failed' : 'Scramble failed — using fallback';
   try {
-    if (dom.statusTextEl) dom.statusTextEl.textContent = 'Scramble failed — using fallback';
-    if (dom.navStatusTextEl) dom.navStatusTextEl.textContent = 'Scramble failed — using fallback';
+    if (dom.statusTextEl) dom.statusTextEl.textContent = label;
+    if (dom.navStatusTextEl) dom.navStatusTextEl.textContent = label;
   } catch (e) { /* ignore */ }
 }
 
-export async function scrambleCubeRandomState(moveCount = 20) {
+export async function scrambleCubeRandomState(moveCount = 20, options = null) {
   if (state.isBusy || state.isSequenceRunning) return false;
   state.isBusy = true;
+
+  const seed = (options && typeof options === 'object' && options.seed !== undefined && options.seed !== null)
+    ? options.seed
+    : null;
+  const seeded = seed !== null;
 
   try {
     let notation = null;
@@ -316,7 +327,9 @@ export async function scrambleCubeRandomState(moveCount = 20) {
       try {
         if (dom.statusTextEl) dom.statusTextEl.textContent = 'Generating scramble...';
         if (dom.navStatusTextEl) dom.navStatusTextEl.textContent = 'Generating scramble...';
-        notation = await requestRandomStateScramble();
+        notation = seeded
+          ? await requestRandomStateScramble(seed)
+          : await requestRandomStateScramble();
       } catch (err) {
         failure = err;
       }
@@ -334,7 +347,9 @@ export async function scrambleCubeRandomState(moveCount = 20) {
     }
 
     if (failure) {
-      reportRandomStateError(failure);
+      reportRandomStateError(failure, seeded);
+      // A seeded request must not fall back to random moves.
+      if (seeded) return false;
       // Explicit fallback to the legacy generator.
       const count = Math.min(20, Math.max(1, moveCount || 20));
       const { quarterMoves } = generateSolvableScramble(count);

@@ -129,7 +129,7 @@ function ensureWorker() {
   return worker;
 }
 
-function send(type) {
+function send(type, params) {
   return new Promise(function (resolve, reject) {
     let w;
     try {
@@ -166,8 +166,12 @@ function send(type) {
     }, timeoutMs);
 
     pending.set(id, { resolve: resolve, reject: reject, timer: timer });
+    const message = { id: id, type: type };
+    if (params) {
+      for (const key of Object.keys(params)) message[key] = params[key];
+    }
     try {
-      w.postMessage({ id: id, type: type });
+      w.postMessage(message);
     } catch (err) {
       const cb = pending.get(id);
       if (cb) {
@@ -198,13 +202,19 @@ export async function initializeWorker() {
   return initPromise;
 }
 
-export async function requestScramble() {
+/**
+ * Request a scramble. Pass a seed (string or finite number) for a
+ * reproducible scramble; leave it out for the normal random behavior. The
+ * seed is sent to the worker only when it is explicitly provided.
+ */
+export async function requestScramble(seed) {
   if (status !== STATUS.READY) {
     await initializeWorker();
   }
   setStatus(STATUS.GENERATING);
   try {
-    const notation = await send('scramble');
+    const params = seed === undefined ? undefined : { seed: seed };
+    const notation = await send('scramble', params);
     if (typeof notation !== 'string' || notation.trim() === '') {
       throw new Error('Worker returned an empty scramble');
     }
