@@ -12,7 +12,7 @@ import { enqueueMove } from '../core/turns.js';
 import { setAutoRotate } from './autorotate.js';
 import { updateControlStates } from './render.js';
 import { evaluateStageCompletion } from '../core/solver.js';
-import { resetCube, scrambleCube } from '../actions/actions.js';
+import { resetCube, scrambleCubeRandomState } from '../actions/actions.js';
 import { handleResize } from '../scene/loop.js';
 import { saveSettings, saveLessonProgress } from '../core/storage.js';
 
@@ -157,10 +157,10 @@ export async function startLessonMode() {
   renderCfopLessons();
   renderLessonWorkspace();
 
-  // Setup state: scramble the cube for the first stage.
+  // Setup state: random-state scramble for the first stage.
   resetCube();
   renderLessonWorkspace();
-  await scrambleCube(20);
+  await scrambleCubeRandomState(20);
   renderLessonModeUI();
   renderLessonWorkspace();
 }
@@ -174,7 +174,7 @@ export async function goToLessonStage(idx) {
   renderLessonWorkspace();
   resetCube();
   renderLessonWorkspace();
-  await scrambleCube(20);
+  await scrambleCubeRandomState(20);
   renderLessonModeUI();
   renderLessonWorkspace();
 }
@@ -261,7 +261,7 @@ export async function tickLessonMode() {
       lessonTransitioning = true;
       state.lessonStage = target + 1;
       resetCube();
-      await scrambleCube(20);
+      await scrambleCubeRandomState(20);
       lessonTransitioning = false;
     } else {
       stopLessonMode();

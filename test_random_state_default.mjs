@@ -103,10 +103,12 @@ assert.ok(shortcutBlock, 'keyboard shortcut block found');
 assert.doesNotMatch(shortcutBlock[0], /scramble/i,
   'keyboard shortcuts do not start a scramble');
 
-// Lesson mode still uses the legacy generator on purpose (out of scope).
+// Lesson mode setup uses the same random-state generator (Task 09A).
 const lessonsSrc = read('js/ui/lessons.js');
-assert.match(lessonsSrc, /scrambleCube\(20\)/,
-  'lesson mode keeps the legacy generator (intentional, not changed)');
+assert.match(lessonsSrc, /scrambleCubeRandomState\(20\)/,
+  'lesson mode setup uses the random-state generator');
+assert.equal((lessonsSrc.match(/\bscrambleCube\(/g) || []).length, 0,
+  'lesson mode has no direct legacy scrambleCube() call');
 
 /* --------------------------------------------------------------------------
  * 2. Static PWA app-shell checks
