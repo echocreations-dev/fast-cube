@@ -24,6 +24,7 @@ import { resetLiveSession, updateSolveLogsUI } from './ui/logs.js';
 import { setAutoRotate } from './ui/autorotate.js';
 import {
   scrambleCube,
+  scrambleCubeRandomState,
   scrambleFromNotations,
   executeAcademicSolution,
   resetCube,
@@ -278,7 +279,7 @@ dom.btnClearLogs.addEventListener('click', () => {
  * ------------------------------------------------------------------------- */
 function startScramble() {
   if (state.isBusy || state.isSequenceRunning) return;
-  scrambleCube(20);
+  scrambleCubeRandomState(20);
 }
 
 dom.btnScramble.addEventListener('click', startScramble);
@@ -512,7 +513,7 @@ function initAcademicStudio() {
 
   // Start with a WCA 20-move scramble after scene initialization
   setTimeout(() => {
-    scrambleCube(20);
+    scrambleCubeRandomState(20);
   }, 350);
 
 }

@@ -32,7 +32,7 @@ function toggleLearned(id) {
   renderTrainer();
 }
 
-function setupCase(item) {
+export function setupCase(item) {
   if (state.isBusy || state.isSequenceRunning) return;
   if (state.autoRotate) setAutoRotate(false);
   // Start a fresh session so setup moves are not appended to a previous scramble.
@@ -57,14 +57,15 @@ function setupCase(item) {
         quarters: m.quarters || 1,
         duration: profile.scrambleTurnMs,
         pauseAfter: profile.scramblePauseMs,
-        source: 'scramble'
+        source: 'scramble',
+        whole: !!m.whole
       },
       true
     );
   });
 }
 
-function runCase(item) {
+export function runCase(item) {
   if (state.isBusy || state.isSequenceRunning) return;
   if (state.autoRotate) setAutoRotate(false);
 
@@ -85,7 +86,8 @@ function runCase(item) {
         quarters: m.quarters || 1,
         duration: profile.solveTurnMs,
         pauseAfter: profile.solvePauseMs,
-        source: 'solve'
+        source: 'solve',
+        whole: !!m.whole
       },
       true
     );
