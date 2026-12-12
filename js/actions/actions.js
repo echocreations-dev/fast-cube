@@ -302,10 +302,15 @@ export async function scrambleCubeRandomState(moveCount = 20, options = null) {
   if (state.isBusy || state.isSequenceRunning) return false;
   state.isBusy = true;
 
-  const seed = (options && typeof options === 'object' && options.seed !== undefined && options.seed !== null)
-    ? options.seed
-    : null;
-  const seeded = seed !== null;
+  // A seed is provided only when the options object has a seed property that
+  // is not undefined. null is a provided, invalid seed: it goes to the worker,
+  // whose validation rejects it, and the legacy fallback must never run.
+  const hasSeed = options !== null
+    && typeof options === 'object'
+    && Object.prototype.hasOwnProperty.call(options, 'seed')
+    && options.seed !== undefined;
+  const seed = hasSeed ? options.seed : undefined;
+  const seeded = hasSeed;
 
   try {
     let notation = null;

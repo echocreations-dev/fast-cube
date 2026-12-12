@@ -328,4 +328,85 @@ assert.equal(state.currentSession.scrambleNotations.length, 20,
 assert.equal(fallbackErrors.messages.some((m) => m.includes('using fallback') || m.includes('[random-state scramble]')), true,
   'the fallback is still reported');
 
+/* --------------------------------------------------------------------------
+ * 4. Action-level seed validation (Task 10 fix)
+ *
+ * The mock Worker below forwards messages to the real worker script running
+ * in the VM from section 1, so the rejection of "seed: null" comes from the
+ * real worker validation, not from a hand-written error string.
+ * ------------------------------------------------------------------------ */
+class RealWorkerBridge {
+  constructor(env) { this.env = env; this.onmessage = null; this.onerror = null; this.seen = []; }
+  postMessage(msg) {
+    this.seen.push(msg);
+    setTimeout(() => {
+      let reply;
+      try {
+        reply = this.env.request(msg);
+      } catch (e) {
+        reply = { id: msg.id, type: 'error', message: (e && e.message) || String(e) };
+      }
+      if (this.onmessage) this.onmessage({ data: reply });
+    }, 0);
+  }
+  terminate() { }
+}
+
+// --- Test 11: seed: null is sent to the Worker, rejected there, no fallback ---
+terminateWorker();
+const nullSeedWorker = new RealWorkerBridge(env1);
+setWorkerFactory(() => nullSeedWorker);
+resetScrambleState();
+
+// Hold animation frames so any enqueued move would stay visible.
+globalThis.window.requestAnimationFrame = () => 0;
+globalThis.requestAnimationFrame = globalThis.window.requestAnimationFrame;
+
+const nullErrors = captureErrors();
+const nullDone = await actionsMod.scrambleCubeRandomState(20, { seed: null });
+nullErrors.restore();
+
+const nullScrambleMessage = nullSeedWorker.seen.find((m) => m.type === 'scramble');
+assert.ok(nullScrambleMessage, 'a scramble request reached the Worker');
+assert.equal(Object.prototype.hasOwnProperty.call(nullScrambleMessage, 'seed'), true,
+  'an explicit null seed is still sent to the Worker');
+assert.equal(nullScrambleMessage.seed, null, 'the sent seed is null');
+assert.equal(nullDone, false, 'an invalid null seed returns failure');
+assert.equal(state.isBusy, false, 'the busy lock is released after the null-seed rejection');
+assert.equal(state.animationQueue.length, 0, 'no fallback moves were queued for seed: null');
+assert.equal(state.currentSession.scrambleNotations.length, 0, 'no fallback scramble was applied for seed: null');
+assert.equal(nullErrors.messages.some((m) => m.includes('[random-state scramble]')), true,
+  'the null-seed failure is reported');
+assert.equal(nullErrors.messages.some((m) => m.includes('Invalid seed')), true,
+  'the failure comes from the real worker seed validation');
+
+// --- Test 12: seed: undefined is treated as no seed ---
+terminateWorker();
+const undefinedSeedSent = [];
+class UndefinedSeedWorker {
+  constructor() { this.onmessage = null; this.onerror = null; }
+  postMessage(msg) {
+    undefinedSeedSent.push(msg);
+    if (msg.type === 'init') {
+      setTimeout(() => this.onmessage({ data: { id: msg.id, type: 'ready' } }), 5);
+    } else {
+      setTimeout(() => this.onmessage({ data: { id: msg.id, type: 'result', notation: 'U R' } }), 5);
+    }
+  }
+  terminate() { }
+}
+setWorkerFactory(() => new UndefinedSeedWorker());
+resetScrambleState();
+drainFrames();
+const undefinedErrors = captureErrors();
+const undefinedDone = await actionsMod.scrambleCubeRandomState(20, { seed: undefined });
+undefinedErrors.restore();
+
+const undefinedScrambleMessage = undefinedSeedSent.find((m) => m.type === 'scramble');
+assert.ok(undefinedScrambleMessage, 'an unseeded scramble request reached the Worker');
+assert.equal(Object.prototype.hasOwnProperty.call(undefinedScrambleMessage, 'seed'), false,
+  'seed: undefined sends no seed field');
+assert.equal(undefinedDone, true, 'seed: undefined keeps the normal scramble behavior');
+assert.equal(state.isBusy, false, 'the busy lock is released after an unseeded scramble');
+
 console.log('PASS: seeded random-state scrambles (all checks)');
