@@ -101,6 +101,17 @@ function ensureWorker() {
     } else if (msg.type === 'ready') {
       cb.resolve(undefined);
     } else {
+      // A worker-reported error can leave that Worker unusable (for example a
+      // failed initialize). Discard it, so the next request starts a fresh
+      // Worker instead of failing forever on the same instance.
+      const failed = worker;
+      worker = null;
+      initPromise = null;
+      if (failed) {
+        try { failed.onmessage = null; } catch (e) { /* ignore */ }
+        try { failed.onerror = null; } catch (e) { /* ignore */ }
+        try { failed.terminate(); } catch (e) { /* ignore */ }
+      }
       cb.reject(new Error(msg.message || 'Worker error'));
     }
   };
