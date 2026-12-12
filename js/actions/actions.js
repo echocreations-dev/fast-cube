@@ -75,7 +75,7 @@ function generateSolvableScramble(count) {
   return candidate;
 }
 
-// Runs a scramble from a solved cube, one instant turn after another.
+// Runs a scramble from a solved cube, one animated turn after another.
 async function runScrambleSequence(quarterMoves) {
   const token = ++state.sequenceToken;
   state.isSequenceRunning = true;
@@ -98,7 +98,6 @@ async function runScrambleSequence(quarterMoves) {
         duration: profile.scrambleTurnMs,
         pauseAfter: profile.scramblePauseMs,
         source: 'scramble',
-        instant: true,
         whole: !!m.whole
       },
       true

@@ -130,7 +130,7 @@ const turnsMod = await import(pathToFileURL(base + '/js/core/turns.js').href);
 const mod = await import(pathToFileURL(base + '/js/core/wcaRandomState.js').href);
 const { setWorkerFactory, terminateWorker, initializeWorker, getWorkerStatus } = mod;
 
-// Drain instant scramble moves through the turn engine like the render loop.
+// Drain animated scramble moves through the turn engine like the render loop.
 const drainFrames = (cb) => {
   globalThis.window.requestAnimationFrame = (fn) => setTimeout(() => {
     try { turnsMod.tickTurns(16); } catch (e) { /* ignore */ }

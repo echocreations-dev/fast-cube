@@ -150,8 +150,9 @@ export function finishActiveTurn() {
  * Advances the active turn by one frame of the render loop.
  */
 export function tickTurns(dt) {
-  // A scramble is applied in one frame, so the cube does not turn 20 times on
-  // screen. The sequence is still recorded in the live session and the logs.
+  // Instant moves (explicitly requested by a caller) skip the animation and
+  // are applied in one frame. Scrambles no longer use this path: they queue
+  // normal animated moves so every turn is visible.
   if (!state.activeTurn && state.animationQueue.length > 0 && state.animationQueue[0].instant) {
     while (state.animationQueue.length > 0) {
       startNextTurn();

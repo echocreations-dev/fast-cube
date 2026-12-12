@@ -58,7 +58,7 @@ const turnsMod = await import(pathToFileURL(base + '/js/core/turns.js').href);
 const mod = await import(pathToFileURL(base + '/js/core/wcaRandomState.js').href);
 const { validateScrambleNotation, setWorkerFactory, terminateWorker, initializeWorker, requestScramble, getWorkerStatus, setWorkerTimeouts } = mod;
 
-// Drain instant scramble queue through the render loop in Node.
+// Drain animated scramble queue through the render loop in Node.
 const origRaf = globalThis.window.requestAnimationFrame;
 globalThis.window.requestAnimationFrame = (cb) => setTimeout(() => { try { turnsMod.tickTurns(16); } catch (e) { /* ignore */ } cb(); }, 0);
 globalThis.requestAnimationFrame = globalThis.window.requestAnimationFrame;

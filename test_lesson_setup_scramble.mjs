@@ -96,7 +96,7 @@ const actionsMod = await load('js/actions/actions.js');
 const lessons = await load('js/ui/lessons.js');
 const { state } = await load('js/core/state.js');
 
-// Drain instant scramble moves through the turn engine like the render loop.
+// Drain animated scramble moves through the turn engine like the render loop.
 globalThis.window.requestAnimationFrame = (fn) => setTimeout(() => {
   try { turnsMod.tickTurns(16); } catch (e) { /* ignore */ }
   fn();
