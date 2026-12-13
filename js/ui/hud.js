@@ -6,7 +6,13 @@ import { dom } from '../core/dom.js';
 import { CURRICULA } from '../config/curricula.js';
 import { SPEED_PROFILES } from '../config/speed.js';
 import { describeMove } from '../core/notation.js';
-import { isCubeSolved, evaluateStageCompletion, getOptimizedSolutionMoves, getSolutionStages } from '../core/solver.js';
+import {
+  isCubeSolved,
+  evaluateStageCompletion,
+  getActiveSolveView,
+  getOptimizedSolutionMoves,
+  getSolutionStages
+} from '../core/solver.js';
 import { executeAcademicSolution } from '../actions/actions.js';
 import { update3DGuideHalo } from '../scene/guide.js';
 import { enqueueMove } from '../core/turns.js';
@@ -135,18 +141,21 @@ export function runHudChipSteps(idx, solutionMoves) {
 
 export function renderSmartSuggestions() {
   const solved = isCubeSolved();
-  // While a solution runs, count down the plan that is actually executing.
-  // Re-planning the whole cube on every turn made the number jump up and down.
-  const solutionMoves =
-    state.sequenceMode === 'solving' && Array.isArray(state.solutionPlan) && state.solutionPlan.length > 0
-      ? state.solutionPlan
-      : getOptimizedSolutionMoves();
+  // While a solution runs, show the captured plan that is actually executing.
+  // Re-planning the whole cube on every turn made the number and the phase
+  // jump up and down, and replaced the plan mid-solve.
+  const solveView = getActiveSolveView();
+  const solutionMoves = solveView ? solveView.pendingMoves : getOptimizedSolutionMoves();
   const count = solutionMoves.length;
   const curriculum = CURRICULA[state.method];
-  const statuses = evaluateStageCompletion();
+  const statuses = solveView ? solveView.statuses : evaluateStageCompletion();
   let activeIdx = statuses.findIndex((done) => !done);
   if (activeIdx === -1) activeIdx = statuses.length - 1;
-  const activeStage = curriculum.stages[activeIdx];
+  // The phase comes from the plan's stage offsets during an automated solve.
+  if (solveView && solveView.stageIdx >= 0 && solveView.stageIdx < curriculum.stages.length) {
+    activeIdx = solveView.stageIdx;
+  }
+  const activeStage = curriculum.stages[activeIdx] || curriculum.stages[0];
 
   dom.moveCounterEl.textContent = String(count);
   dom.smartRemainingPillEl.textContent = count === 1 ? '1 step' : `${count} steps`;
@@ -191,27 +200,42 @@ export function renderSmartSuggestions() {
   dom.moveCounterLabelEl.textContent = 'Left';
   dom.smartBadgeLabelEl.textContent = `${state.method} · ${activeStage.code.replace(/^\d+\.\s*/, '')}`;
 
-  if (state.sequenceMode === 'solving' && state.activeTurn) {
-    const activeInfo = describeMove(state.activeTurn);
-    dom.smartGoalTextEl.textContent = `Executing ${activeInfo.notation} — ${activeInfo.faceName} ${activeInfo.dirLabel}`;
+  // Executing view: stays on for the whole automated solve, including the
+  // gaps between turns where no move is active yet.
+  if (solveView) {
+    const nextMove = solutionMoves[0] || null;
+    const activeInfo = state.activeTurn ? describeMove(state.activeTurn) : nextMove ? describeMove(nextMove) : null;
     dom.btnSmartSolve.disabled = true;
-    update3DGuideHalo(state.activeTurn);
 
-    allNotationBtns.forEach((btn) => {
-      if (btn.dataset.move === activeInfo.notation) btn.classList.add('is-suggested');
-    });
+    if (activeInfo) {
+      dom.smartGoalTextEl.textContent = state.activeTurn
+        ? `Executing ${activeInfo.notation} — ${activeInfo.faceName} ${activeInfo.dirLabel}`
+        : `Next (${activeStage.code}): ${activeInfo.notation}`;
+      update3DGuideHalo(state.activeTurn || nextMove);
+      allNotationBtns.forEach((btn) => {
+        if (btn.dataset.move === activeInfo.notation) btn.classList.add('is-suggested');
+      });
+    } else {
+      dom.smartGoalTextEl.textContent = `${activeStage.code} · finishing solve`;
+      update3DGuideHalo(null);
+    }
 
     dom.smartStepsRowEl.innerHTML = '';
-    const activeChip = document.createElement('div');
-    activeChip.className = 'smart-step-chip is-active-step';
-    activeChip.innerHTML = `
-      <span class="smart-step-dot" style="background-color: ${activeInfo.hex};"></span>
-      <span class="smart-step-label">${activeInfo.notation}</span>
-      <span class="smart-step-dir">Active · ${activeInfo.faceName}</span>
-    `;
-    dom.smartStepsRowEl.appendChild(activeChip);
+    if (activeInfo) {
+      const activeChip = document.createElement('div');
+      activeChip.className = 'smart-step-chip is-active-step';
+      activeChip.innerHTML = `
+        <span class="smart-step-dot" style="background-color: ${activeInfo.hex};"></span>
+        <span class="smart-step-label">${activeInfo.notation}</span>
+        <span class="smart-step-dir">${state.activeTurn ? 'Active · ' + activeInfo.faceName : 'Next · ' + activeInfo.faceName}</span>
+      `;
+      dom.smartStepsRowEl.appendChild(activeChip);
+    }
 
-    solutionMoves.slice(0, 6).forEach((move) => {
+    // The shown move leaves the plan only when it finishes, so skip it here
+    // in both cases (active turn or between turns).
+    const upcoming = solutionMoves.slice(1, 7);
+    upcoming.forEach((move) => {
       const info = describeMove(move);
       const chip = document.createElement('span');
       chip.className = 'smart-step-chip';

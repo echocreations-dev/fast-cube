@@ -4,13 +4,15 @@
 import { state } from '../core/state.js';
 import { dom } from '../core/dom.js';
 import { CURRICULA } from '../config/curricula.js';
-import { evaluateStageCompletion } from '../core/solver.js';
+import { getDisplayStageStatuses } from '../core/solver.js';
 import { setAutoRotate } from './autorotate.js';
 import { camera, DEFAULT_CAM_DISTANCE } from '../scene/stage.js';
 
 export function renderCurriculumSidebar() {
   const curriculum = CURRICULA[state.method];
-  const statuses = evaluateStageCompletion();
+  // During an automated solve this follows the captured plan, so a phase card
+  // cannot un-solve itself because of an intermediate cube state.
+  const statuses = getDisplayStageStatuses();
   let activeIdx = statuses.findIndex((done) => !done);
   if (activeIdx === -1) activeIdx = statuses.length - 1;
 
