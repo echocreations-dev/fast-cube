@@ -13,6 +13,7 @@ import {
   getOptimizedSolutionMoves,
   getSolutionStages
 } from '../core/solver.js';
+import { getPlanStageDisplay } from '../core/solvePlan.js';
 import { executeAcademicSolution } from '../actions/actions.js';
 import { update3DGuideHalo } from '../scene/guide.js';
 import { enqueueMove } from '../core/turns.js';
@@ -151,11 +152,13 @@ export function renderSmartSuggestions() {
   const statuses = solveView ? solveView.statuses : evaluateStageCompletion();
   let activeIdx = statuses.findIndex((done) => !done);
   if (activeIdx === -1) activeIdx = statuses.length - 1;
-  // The phase comes from the plan's stage offsets during an automated solve.
-  if (solveView && solveView.stageIdx >= 0 && solveView.stageIdx < curriculum.stages.length) {
-    activeIdx = solveView.stageIdx;
-  }
-  const activeStage = curriculum.stages[activeIdx] || curriculum.stages[0];
+  // During an automated solve the phase and its labels come from the captured
+  // plan, never from the selected method's curriculum at the same index.
+  let activeStage = solveView
+    ? getPlanStageDisplay(solveView.snapshot, Math.max(0, solveView.stageIdx))
+    : null;
+  if (!activeStage) activeStage = curriculum.stages[activeIdx] || curriculum.stages[0];
+  const displayMethod = solveView ? solveView.snapshot.method || state.method : state.method;
 
   dom.moveCounterEl.textContent = String(count);
   dom.smartRemainingPillEl.textContent = count === 1 ? '1 step' : `${count} steps`;
@@ -198,7 +201,7 @@ export function renderSmartSuggestions() {
 
   dom.smartAiBadgeEl.classList.remove('is-free');
   dom.moveCounterLabelEl.textContent = 'Left';
-  dom.smartBadgeLabelEl.textContent = `${state.method} · ${activeStage.code.replace(/^\d+\.\s*/, '')}`;
+  dom.smartBadgeLabelEl.textContent = `${displayMethod} · ${activeStage.code.replace(/^\d+\.\s*/, '')}`;
 
   // Executing view: stays on for the whole automated solve, including the
   // gaps between turns where no move is active yet.

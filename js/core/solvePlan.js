@@ -9,12 +9,15 @@
  * them directly with a real solver result.
  */
 
+import { CURRICULA } from '../config/curricula.js';
+
 /**
  * Copy a solver result into a snapshot that will not change during the run.
  * maxSteps clips the moves and the stage boundaries together, so a prefix run
- * reports the same stages as the clipped queue.
+ * reports the same stages as the clipped queue. The selected method is captured
+ * too, so a running solve keeps its own stage labels.
  */
-export function createSolveSnapshot(moves, stages, maxSteps = null) {
+export function createSolveSnapshot(moves, stages, maxSteps = null, method = null) {
   const list = Array.isArray(moves) ? moves : [];
   // A positive maxSteps is a prefix run. Anything else runs the whole plan,
   // which keeps the old "0 means no limit" behavior of the callers.
@@ -35,7 +38,37 @@ export function createSolveSnapshot(moves, stages, maxSteps = null) {
     return { key: stage.key, name: stage.name, start, count, planned };
   });
 
-  return { moves: clippedMoves, stages: clippedStages, total: clippedMoves.length };
+  return { moves: clippedMoves, stages: clippedStages, total: clippedMoves.length, method };
+}
+
+/**
+ * Display metadata for one stage of a captured plan.
+ *
+ * The plan's own stage key and name are the source of truth. A curriculum
+ * entry is used only when the captured method has a stage with the same key,
+ * so a CFOP plan never shows an LBL or Roux label just because the index
+ * matches. The captured method cannot change while the solve runs, so these
+ * labels cannot be relabeled by a later method switch.
+ */
+export function getPlanStageDisplay(snapshot, index) {
+  const stage = snapshot && snapshot.stages ? snapshot.stages[index] : null;
+  if (!stage) return null;
+
+  const method = snapshot.method || 'CFOP';
+  const curriculum = CURRICULA[method] || CURRICULA.CFOP;
+  const key = String(stage.key || '').toLowerCase();
+  const match = (curriculum.stages || []).find(
+    (entry) => String(entry.id || '').toLowerCase() === key
+  );
+
+  return {
+    key: stage.key,
+    name: stage.name,
+    code: match ? match.code : `${index + 1}. ${stage.name}`,
+    title: match ? match.title : stage.name,
+    desc: match ? match.desc : `Stage "${stage.name}" of the captured solve plan.`,
+    formula: match ? match.formula : ''
+  };
 }
 
 /** Number of plan moves already executed, clamped to the plan. */

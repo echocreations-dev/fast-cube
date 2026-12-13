@@ -65,6 +65,9 @@ function showCopyToast(msg) {
  * ------------------------------------------------------------------------- */
 document.querySelectorAll('.method-tab').forEach((tab) => {
   tab.addEventListener('click', () => {
+    // A running solve owns its captured method and stage labels. Switching
+    // now would relabel a plan that is already executing, so it waits.
+    if (state.isSequenceRunning) return;
     document.querySelectorAll('.method-tab').forEach((t) => {
       t.classList.remove('active');
       t.setAttribute('aria-selected', 'false');

@@ -174,53 +174,82 @@ export async function executeAcademicSolution(maxSteps = null) {
   }
 
   const token = ++state.sequenceToken;
+  // The method is captured with the plan. A solve that started as CFOP keeps
+  // CFOP stage labels even if the selected method changes before it ends.
+  const method = state.method;
+  let snapshot = null;
+  let failed = false;
+  let completed = false;
 
-  // Capture the plan once. The queue, the step count, the phase and the step
-  // chips all read this snapshot while the solve runs, so intermediate cube
-  // states cannot replace the plan that is executing.
-  const stages = getSolutionStages() || [{ key: 'solve', name: 'Solve', moves: optimalMoves }];
-  const snapshot = createSolveSnapshot(optimalMoves, stages, maxSteps);
-  snapshot.token = token;
-  state.solveSnapshot = snapshot;
-  // Turns remove one move from this list as each plan move finishes.
-  state.solutionPlan = snapshot.moves.map((m) => ({ ...m }));
+  try {
+    // Capture the plan once. The queue, the step count, the phase and the step
+    // chips all read this snapshot while the solve runs, so intermediate cube
+    // states cannot replace the plan that is executing.
+    const stages = getSolutionStages() || [{ key: 'solve', name: 'Solve', moves: optimalMoves }];
+    snapshot = createSolveSnapshot(optimalMoves, stages, maxSteps, method);
+    snapshot.token = token;
+    state.solveSnapshot = snapshot;
+    // Turns remove one move from this list as each plan move finishes.
+    state.solutionPlan = snapshot.moves.map((m) => ({ ...m }));
 
-  state.isSequenceRunning = true;
-  state.sequenceMode = 'solving';
-  state.currentSession.method = state.method;
+    state.isSequenceRunning = true;
+    state.sequenceMode = 'solving';
+    state.currentSession.method = method;
 
-  const profile = SPEED_PROFILES[state.speedMode];
-  setRotatingStatus(true);
+    const profile = SPEED_PROFILES[state.speedMode];
+    setRotatingStatus(true);
 
-  snapshot.moves.forEach((m) => {
-    enqueueMove(
-      {
-        axis: m.axis,
-        layer: m.layer,
-        dir: m.dir,
-        quarters: m.quarters || 1,
-        duration: profile.solveTurnMs,
-        pauseAfter: profile.solvePauseMs,
-        source: 'solve',
-        fromPlan: true,
-        whole: !!m.whole
-      },
-      true
-    );
-  });
+    snapshot.moves.forEach((m) => {
+      enqueueMove(
+        {
+          axis: m.axis,
+          layer: m.layer,
+          dir: m.dir,
+          quarters: m.quarters || 1,
+          duration: profile.solveTurnMs,
+          pauseAfter: profile.solvePauseMs,
+          source: 'solve',
+          fromPlan: true,
+          whole: !!m.whole
+        },
+        true
+      );
+    });
 
-  const completed = await waitForQueueCompletion(token);
-  // Clear on completion, cancellation and failure. The identity check keeps a
-  // newer solve's snapshot safe if a later sequence already started.
-  if (state.solveSnapshot === snapshot) state.solveSnapshot = null;
-  if (token === state.sequenceToken) {
-    if (isCubeSolved()) state.moveHistory = [];
-    state.solutionPlan = null;
-    state.isSequenceRunning = false;
-    state.sequenceMode = null;
-    setRotatingStatus(false);
+    completed = await waitForQueueCompletion(token);
+  } catch (error) {
+    failed = true;
+    console.error('[solve] automated solve failed:', error);
+  } finally {
+    // Clear on completion, cancellation and failure. The identity check keeps a
+    // newer solve's snapshot safe, and the token check keeps the flags, plan
+    // and queue of a newer sequence untouched.
+    if (state.solveSnapshot === snapshot) state.solveSnapshot = null;
+    if (token === state.sequenceToken) {
+      if (failed) {
+        // Drop only the moves this failed solve queued. An active turn is left
+        // to finish so its cubies return to the cube.
+        state.animationQueue = [];
+      } else {
+        try {
+          if (isCubeSolved()) state.moveHistory = [];
+        } catch (error) {
+          console.error('[solve] solved check failed:', error);
+        }
+      }
+      state.solutionPlan = null;
+      state.isSequenceRunning = false;
+      state.sequenceMode = null;
+      try {
+        setRotatingStatus(false);
+      } catch (error) {
+        // The status text is cosmetic. Never let it keep the solve flags stuck.
+      }
+    }
   }
-  return completed;
+
+  // A failed run never reports success.
+  return failed ? false : completed;
 }
 
 export function resetCube() {

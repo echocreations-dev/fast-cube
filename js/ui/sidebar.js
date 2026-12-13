@@ -4,20 +4,27 @@
 import { state } from '../core/state.js';
 import { dom } from '../core/dom.js';
 import { CURRICULA } from '../config/curricula.js';
-import { getDisplayStageStatuses } from '../core/solver.js';
+import { getActiveSolveView, getDisplayStageStatuses } from '../core/solver.js';
+import { getPlanStageDisplay } from '../core/solvePlan.js';
 import { setAutoRotate } from './autorotate.js';
 import { camera, DEFAULT_CAM_DISTANCE } from '../scene/stage.js';
 
 export function renderCurriculumSidebar() {
   const curriculum = CURRICULA[state.method];
   // During an automated solve this follows the captured plan, so a phase card
-  // cannot un-solve itself because of an intermediate cube state.
+  // cannot un-solve itself because of an intermediate cube state. The plan's
+  // own stage metadata supplies the labels, so a CFOP plan never borrows an
+  // LBL or Roux name from a matching index.
+  const solveView = getActiveSolveView();
   const statuses = getDisplayStageStatuses();
+  const stages = solveView
+    ? solveView.snapshot.stages.map((_, idx) => getPlanStageDisplay(solveView.snapshot, idx))
+    : curriculum.stages;
   let activeIdx = statuses.findIndex((done) => !done);
   if (activeIdx === -1) activeIdx = statuses.length - 1;
 
   dom.phaseListEl.innerHTML = '';
-  curriculum.stages.forEach((stage, idx) => {
+  stages.forEach((stage, idx) => {
     const isDone = statuses[idx];
     const isCurrent = !isDone && idx === activeIdx;
 
