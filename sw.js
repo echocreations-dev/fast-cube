@@ -2,7 +2,7 @@
  * Service worker for offline use.
  * Network first, cache as fallback, so a new deploy shows up at once when online.
  */
-const CACHE_VERSION = 'fastcube-v36';
+const CACHE_VERSION = 'fastcube-v38';
 
 const APP_SHELL = [
   './',
@@ -35,6 +35,7 @@ const APP_SHELL = [
   './js/core/notation.js',
   './js/core/solver.js',
   './js/core/cfopSolver.js',
+  './js/core/solvePlan.js',
   './js/core/turns.js',
   './js/core/timer.js',
   './js/core/sound.js',

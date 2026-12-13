@@ -4,7 +4,7 @@
 import { state } from '../core/state.js';
 import { dom } from '../core/dom.js';
 import { describeMove } from '../core/notation.js';
-import { isCubeSolved, getOptimizedSolutionMoves } from '../core/solver.js';
+import { isCubeSolved, getDisplayPendingMoves } from '../core/solver.js';
 import { saveLogs } from '../core/storage.js';
 import { formatTime, paintBestTime } from '../core/timer.js';
 
@@ -39,7 +39,9 @@ export function recordCompletedSolveLog() {
 
 export function updateSolveLogsUI() {
   const sess = state.currentSession;
-  const optimalPending = getOptimizedSolutionMoves().map((m) => describeMove(m).notation);
+  // Keep the running plan while a solve executes; recomputing it here replaced
+  // the shown path with a different solution of the intermediate cube.
+  const optimalPending = getDisplayPendingMoves().map((m) => describeMove(m).notation);
 
   dom.liveSessionCountsEl.textContent = `Scramble: ${sess.scrambleNotations.length} · Solved: ${sess.solveNotations.length}`;
   dom.liveScrambleCountEl.textContent = `${sess.scrambleNotations.length} moves`;

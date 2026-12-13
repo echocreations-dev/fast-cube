@@ -4,6 +4,7 @@
 import { cubies } from '../scene/cube.js';
 import { state } from './state.js';
 import { getCfopSolutionMoves, getCfopSolutionStages } from './cfopSolver.js';
+import { getConsumedCount, getPlanStageIndex, getPlanStageStatuses } from './solvePlan.js';
 
 export function isCubieSolved(c) {
   const init = c.userData.initialGrid;
@@ -83,5 +84,44 @@ export function getOptimizedSolutionMoves() {
   const cfopMoves = getCfopSolutionMoves();
   if (cfopMoves && cfopMoves.length) return cfopMoves;
   return [];
+}
+
+/**
+ * The captured plan of the automated solve that is running, or null.
+ * A stale snapshot (from an older sequence token) is ignored, so a cancelled
+ * solve can never drive the UI of a later one.
+ */
+export function getActiveSolveView() {
+  const snapshot = state.solveSnapshot;
+  if (!snapshot) return null;
+  if (state.sequenceMode !== 'solving' || !state.isSequenceRunning) return null;
+  if (snapshot.token !== state.sequenceToken) return null;
+
+  const planLeft = Array.isArray(state.solutionPlan) ? state.solutionPlan : null;
+  const consumed = getConsumedCount(snapshot, planLeft ? planLeft.length : 0);
+  return {
+    snapshot,
+    consumed,
+    total: snapshot.total,
+    remaining: Math.max(0, snapshot.total - consumed),
+    stageIdx: getPlanStageIndex(snapshot, consumed),
+    statuses: getPlanStageStatuses(snapshot, consumed),
+    pendingMoves: planLeft || snapshot.moves.slice(consumed)
+  };
+}
+
+/**
+ * Done flags for the phase list: plan progress during an automated solve,
+ * live stage detection otherwise (manual play, lessons).
+ */
+export function getDisplayStageStatuses() {
+  const view = getActiveSolveView();
+  return view ? view.statuses : evaluateStageCompletion();
+}
+
+/** Moves still to run for the displayed solution path. */
+export function getDisplayPendingMoves() {
+  const view = getActiveSolveView();
+  return view ? view.pendingMoves : getOptimizedSolutionMoves();
 }
 

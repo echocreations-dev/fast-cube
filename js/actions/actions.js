@@ -4,8 +4,9 @@
 import { state } from '../core/state.js';
 import { SPEED_PROFILES } from '../config/speed.js';
 import { parseAlgorithmString } from '../core/notation.js';
-import { isCubeSolved, getOptimizedSolutionMoves } from '../core/solver.js';
+import { isCubeSolved, getOptimizedSolutionMoves, getSolutionStages } from '../core/solver.js';
 import { getSolutionForNotations } from '../core/cfopSolver.js';
+import { createSolveSnapshot } from '../core/solvePlan.js';
 import { buildRubiksCube } from '../scene/cube.js';
 import { enqueueMove, waitForQueueCompletion } from '../core/turns.js';
 import { setRotatingStatus } from '../ui/render.js';
@@ -81,6 +82,7 @@ async function runScrambleSequence(quarterMoves) {
   state.isSequenceRunning = true;
   state.sequenceMode = 'scrambling';
   state.solutionPlan = null;
+  state.solveSnapshot = null;
 
   resetLiveSession(state.method);
   resetTimer();
@@ -157,6 +159,11 @@ export async function scrambleFromNotations(notations) {
 }
 
 export async function executeAcademicSolution(maxSteps = null) {
+  // One automation at a time. A second call would queue a second solution on
+  // top of the first and overwrite the displayed plan. Every caller already
+  // checks these flags; this guard makes the invariant local and testable.
+  if (state.isSequenceRunning || state.isBusy) return false;
+
   const optimalMoves = getOptimizedSolutionMoves();
   if (optimalMoves.length === 0) {
     state.moveHistory = [];
@@ -167,41 +174,82 @@ export async function executeAcademicSolution(maxSteps = null) {
   }
 
   const token = ++state.sequenceToken;
-  state.isSequenceRunning = true;
-  state.sequenceMode = 'solving';
-  state.currentSession.method = state.method;
+  // The method is captured with the plan. A solve that started as CFOP keeps
+  // CFOP stage labels even if the selected method changes before it ends.
+  const method = state.method;
+  let snapshot = null;
+  let failed = false;
+  let completed = false;
 
-  const profile = SPEED_PROFILES[state.speedMode];
-  setRotatingStatus(true);
+  try {
+    // Capture the plan once. The queue, the step count, the phase and the step
+    // chips all read this snapshot while the solve runs, so intermediate cube
+    // states cannot replace the plan that is executing.
+    const stages = getSolutionStages() || [{ key: 'solve', name: 'Solve', moves: optimalMoves }];
+    snapshot = createSolveSnapshot(optimalMoves, stages, maxSteps, method);
+    snapshot.token = token;
+    state.solveSnapshot = snapshot;
+    // Turns remove one move from this list as each plan move finishes.
+    state.solutionPlan = snapshot.moves.map((m) => ({ ...m }));
 
-  const sliceToRun = maxSteps ? optimalMoves.slice(0, maxSteps) : optimalMoves;
-  state.solutionPlan = sliceToRun.slice();
-  sliceToRun.forEach((m) => {
-    enqueueMove(
-      {
-        axis: m.axis,
-        layer: m.layer,
-        dir: m.dir,
-        quarters: m.quarters || 1,
-        duration: profile.solveTurnMs,
-        pauseAfter: profile.solvePauseMs,
-        source: 'solve',
-        fromPlan: true,
-        whole: !!m.whole
-      },
-      true
-    );
-  });
+    state.isSequenceRunning = true;
+    state.sequenceMode = 'solving';
+    state.currentSession.method = method;
 
-  const completed = await waitForQueueCompletion(token);
-  if (token === state.sequenceToken) {
-    if (isCubeSolved()) state.moveHistory = [];
-    state.solutionPlan = null;
-    state.isSequenceRunning = false;
-    state.sequenceMode = null;
-    setRotatingStatus(false);
+    const profile = SPEED_PROFILES[state.speedMode];
+    setRotatingStatus(true);
+
+    snapshot.moves.forEach((m) => {
+      enqueueMove(
+        {
+          axis: m.axis,
+          layer: m.layer,
+          dir: m.dir,
+          quarters: m.quarters || 1,
+          duration: profile.solveTurnMs,
+          pauseAfter: profile.solvePauseMs,
+          source: 'solve',
+          fromPlan: true,
+          whole: !!m.whole
+        },
+        true
+      );
+    });
+
+    completed = await waitForQueueCompletion(token);
+  } catch (error) {
+    failed = true;
+    console.error('[solve] automated solve failed:', error);
+  } finally {
+    // Clear on completion, cancellation and failure. The identity check keeps a
+    // newer solve's snapshot safe, and the token check keeps the flags, plan
+    // and queue of a newer sequence untouched.
+    if (state.solveSnapshot === snapshot) state.solveSnapshot = null;
+    if (token === state.sequenceToken) {
+      if (failed) {
+        // Drop only the moves this failed solve queued. An active turn is left
+        // to finish so its cubies return to the cube.
+        state.animationQueue = [];
+      } else {
+        try {
+          if (isCubeSolved()) state.moveHistory = [];
+        } catch (error) {
+          console.error('[solve] solved check failed:', error);
+        }
+      }
+      state.solutionPlan = null;
+      state.isSequenceRunning = false;
+      state.sequenceMode = null;
+      try {
+        setRotatingStatus(false);
+      } catch (error) {
+        // The status text is cosmetic. Never let it keep the solve flags stuck.
+      }
+    }
   }
-  return completed;
+
+  // A failed run never reports success.
+  return failed ? false : completed;
 }
 
 export function resetCube() {
@@ -212,6 +260,7 @@ export function resetCube() {
   state.activeTurn = null;
   state.moveHistory = [];
   state.solutionPlan = null;
+  state.solveSnapshot = null;
   state.cameraTween = null;
   state.cubeOrientation = new THREE.Quaternion();
 
@@ -224,6 +273,7 @@ export function resetCube() {
 export function undoLastMove() {
   if (state.isSequenceRunning || state.moveHistory.length === 0) return;
   state.solutionPlan = null;
+  state.solveSnapshot = null;
   const lastMove = state.moveHistory.pop();
   if (state.currentSession.solveNotations.length > 0) {
     state.currentSession.solveNotations.pop();
@@ -248,6 +298,7 @@ export function executeNotationMove(notation) {
   const moves = parseAlgorithmString(notation);
   if (moves.length === 0) return;
   state.solutionPlan = null;
+  state.solveSnapshot = null;
 
   if (state.autoRotate) setAutoRotate(false);
   // The timer starts on the first turn the user makes after a scramble.
